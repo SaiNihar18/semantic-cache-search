@@ -29,15 +29,17 @@ def require_files(paths):
         raise DataMismatchError(f"Missing data file(s): {', '.join(missing)}")
 
 
-def verify(documents: int, index_size: int, index_dim: int, gmm_dim: int):
+def verify(documents: int, chunks: int, index_size: int, index_dim: int, gmm_dim: int):
     require_files([config.MANIFEST, *data_files()])
     manifest = json.loads(config.MANIFEST.read_text(encoding="utf-8"))
 
     problems = []
     if manifest["model"] != config.MODEL_NAME:
         problems.append(f"data was built with {manifest['model']}, config uses {config.MODEL_NAME}")
-    if not manifest["documents"] == documents == index_size:
-        problems.append(f"counts differ: manifest {manifest['documents']}, database {documents}, index {index_size}")
+    if manifest["documents"] != documents or not manifest["chunks"] == chunks == index_size:
+        problems.append(
+            f"counts differ: manifest {manifest['documents']} posts and {manifest['chunks']} pieces, "
+            f"database {documents} and {chunks}, index {index_size}")
     if not manifest["dimension"] == index_dim == gmm_dim:
         problems.append(f"dimensions differ: manifest {manifest['dimension']}, index {index_dim}, GMM {gmm_dim}")
     for path in data_files():

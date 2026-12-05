@@ -11,6 +11,7 @@ import sys
 import time
 from pathlib import Path
 
+import faiss
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,13 +20,15 @@ sys.path.insert(0, str(ROOT))
 import torch
 from sklearn.metrics import normalized_mutual_info_score
 
-from pipeline.prepare import load_posts, search_text
+from pipeline.chunk import embed_text, load_chunks
+from pipeline.prepare import load_posts
 from src import config
 from src.clustering import ClusterPredictor
 from src.embedding_model import EmbeddingModel
 from src.vector_store import VectorStore
 
-torch.set_num_threads(1)  # same as the API
+torch.set_num_threads(1)  # same one-thread limit as the API
+faiss.omp_set_num_threads(1)
 EVAL = ROOT / "eval"
 
 
@@ -115,7 +118,7 @@ def main():
                        "thresholds": table}
 
     # 4. Clustering
-    probs = np.load(config.PROBABILITIES)
+    probs = np.load(config.PROBABILITIES)["probabilities"]
     ordered = np.sort(probs, axis=1)
     db = sqlite3.connect(config.DOCUMENTS_DB)
     rows = db.execute("SELECT category, dominant_cluster FROM documents WHERE indexed = 1").fetchall()
@@ -127,15 +130,15 @@ def main():
         "nmi_vs_topic_folders": round(float(normalized_mutual_info_score(*zip(*rows))), 4),
     }
 
-    # 5. Share of posts longer than the model reads
+    # 5. Is anything longer than the model reads?
     tokenizer, limit = model.model.tokenizer, model.model.max_seq_length
-    texts = [search_text(p) for p in posts if p["indexed"]]
+    texts = [embed_text(c["subject"], c["text"]) for c in load_chunks()]
     lengths = [len(ids) for i in range(0, len(texts), 1000)
                for ids in tokenizer(texts[i:i + 1000], verbose=False)["input_ids"]]
-    report["truncation"] = {"model_token_limit": limit, "posts": len(lengths),
-                            "share_posts_cut": round(float(np.mean([n > limit for n in lengths])), 4),
+    report["truncation"] = {"model_token_limit": limit, "pieces": len(lengths),
+                            "share_pieces_cut": round(float(np.mean([n > limit for n in lengths])), 5),
                             "share_all_tokens_ignored": round(
-                                sum(max(0, n - limit) for n in lengths) / sum(lengths), 4)}
+                                sum(max(0, n - limit) for n in lengths) / sum(lengths), 5)}
 
     report["speed"] = {k: percentiles(v) for k, v in timings.items()}
 

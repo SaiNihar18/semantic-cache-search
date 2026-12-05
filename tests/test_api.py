@@ -19,10 +19,11 @@ class FakeModel:
 
 class FakeStore:
     indexed_count = 1
+    chunk_count = 1
     index = SimpleNamespace(ntotal=1, d=2)
 
-    def search(self, embedding):
-        return [{**DOC, "similarity_score": 0.9}]
+    def search(self, embedding, top_k):
+        return [{**DOC, "similarity_score": 0.9}] * top_k
 
     def get(self, doc_id):
         return DOC if doc_id == 7 else None
@@ -53,6 +54,17 @@ def test_miss_then_hit(client):
     assert client.post("/query", json={"query": "rockets"}).json()["cache_hit"] is True
     stats = client.get("/cache/stats").json()
     assert (stats["hit_count"], stats["miss_count"]) == (1, 1)
+
+
+def test_number_of_results_is_part_of_the_cache_match(client):
+    def ask(k):
+        return client.post("/query", json={"query": "rockets", "top_k": k}).json()
+
+    assert len(ask(5)["results"]) == 5
+    more = ask(10)
+    assert more["cache_hit"] is False and len(more["results"]) == 10
+    assert ask(5)["cache_hit"] is True and len(ask(5)["results"]) == 5
+    assert client.post("/query", json={"query": "rockets", "top_k": 21}).status_code == 422
 
 
 def test_bad_input_and_unknown_document(client):

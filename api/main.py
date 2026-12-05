@@ -54,6 +54,7 @@ cluster_model = ClusterPredictor()
 # Stop at startup, with a clear message, if the data files do not belong together
 data_check.verify(
     documents=vector_store.indexed_count,
+    chunks=vector_store.chunk_count,
     index_size=vector_store.index.ntotal,
     index_dim=vector_store.index.d,
     gmm_dim=cluster_model.dimension,
@@ -69,6 +70,7 @@ class QueryRequest(BaseModel):
         le=0.98,
         description="Override the default 0.85 cache similarity threshold for this query"
     )
+    top_k: int = Field(default=config.TOP_K, ge=1, le=20, description="Number of results")
 
 
 hit_count = 0
@@ -90,7 +92,8 @@ def query_api(request: QueryRequest):
 
     cluster_id = int(cluster_model.predict_cluster(query_embedding))
 
-    cache_result = cache.lookup(query_embedding, cluster_id, threshold=request.similarity_threshold)
+    cache_result = cache.lookup(
+        query_embedding, cluster_id, threshold=request.similarity_threshold, top_k=request.top_k)
 
     if cache_result["cache_hit"]:
 
@@ -107,13 +110,13 @@ def query_api(request: QueryRequest):
             "dominant_cluster": cluster_id
         }
 
-    search_results = vector_store.search(query_embedding)
+    search_results = vector_store.search(query_embedding, request.top_k)
 
     result_text = search_results[0]["text"]
 
     results_list = search_results
 
-    cache.add_to_cache(query, query_embedding, result_text, results_list, cluster_id)
+    cache.add_to_cache(query, query_embedding, result_text, results_list, cluster_id, request.top_k)
 
     with counter_lock:
         miss_count += 1
@@ -135,7 +138,8 @@ def health():
     return {
         "status": "ok",
         "model": config.MODEL_NAME,
-        "documents": vector_store.index.ntotal,
+        "documents": vector_store.indexed_count,
+        "pieces": vector_store.index.ntotal,
         "clusters": cluster_model.n_clusters,
     }
 

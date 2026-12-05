@@ -45,3 +45,12 @@ def test_many_threads_at_once():
     with ThreadPoolExecutor(max_workers=50) as pool:
         list(pool.map(work, range(2000)))
     assert cache.stats()["total_entries"] == 100
+
+
+def test_a_saved_answer_only_serves_the_same_number_of_results():
+    cache = SemanticCache()
+    cache.add_to_cache("a", vec(1, 0), "text", [1], 0, top_k=5)
+    assert cache.lookup(vec(1, 0), 0, top_k=5)["cache_hit"]
+    assert not cache.lookup(vec(1, 0), 0, top_k=10)["cache_hit"]
+    cache.add_to_cache("a", vec(1, 0), "text", [1], 0, top_k=10)
+    assert cache.stats()["total_entries"] == 2

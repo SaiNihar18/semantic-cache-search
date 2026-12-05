@@ -60,7 +60,7 @@ flowchart TD
 | **1. Encoding** | SentenceTransformer (`all-MiniLM-L6-v2`) | Converts query text into a 384-dimensional vector that captures semantic meaning |
 | **2. Clustering** | Gaussian Mixture Model (GMM) | Predicts which topic cluster(s) the query belongs to (soft assignment) |
 | **3. Cache Lookup** | Semantic Cache | Searches only within the predicted cluster for similar past queries |
-| **4. Vector Search** | FAISS IndexFlatIP | If cache misses, performs exact cosine similarity search across all documents |
+| **4. Vector Search** | FAISS | If cache misses, compares the query with every piece of every document |
 | **5. Storage** | Cache Update | Stores the new query-result pair in the appropriate cluster bucket |
 
 ---
@@ -84,7 +84,12 @@ Each post is prepared twice:
 
 Copies of a post sent to several groups are merged, and posts under 10 words are not indexed. The text and its details are stored in a SQLite file, `data/app/docs.db`.
 
-**Known limit:** the embedding model reads only the first 256 tokens of a document. About many documents are longer, and a large share of the corpus text is never read (run the evaluation for the current figure).
+**Long posts:** the embedding model reads at most 256 tokens, so posts are split into overlapping pieces (35,824 pieces from 19,190 posts), each starting with the subject. A search matches pieces, then returns each post once, with its best piece as the snippet.
+
+| Test (`eval/`) | Before | With pieces |
+|---|---|---|
+| Post found in the top 5 from a sentence deep inside it (300 queries) | 20% | 70% |
+| Top 5 results from the expected topic (100 queries) | 88% | 90% |
 
 ---
 
@@ -99,12 +104,11 @@ Copies of a post sent to several groups are merged, and posts under 10 words are
 MiniLM balances speed and quality. Unlike larger models like BERT-large (350M+ parameters), MiniLM (22M parameters) runs efficiently on CPU while maintaining excellent semantic understanding.
 
 ### 2. **Vector Store** (`src/vector_store.py`)
-- FAISS `IndexFlatIP` for exact inner product search
-- Stores pre-computed embeddings for all 20K documents
-- Returns top-k most similar documents in milliseconds
+- FAISS inner product search over every piece, stored with 8-bit compression (4x smaller, same results on the tests)
+- Returns the top 1 to 20 posts (default 5), each once, in milliseconds
 
 **Why FAISS?**  
-Local in-memory search eliminates network latency. For a 20K document corpus, FAISS delivers exact results without the complexity of managed vector databases like Pinecone or Weaviate.
+Local in-memory search eliminates network latency. For a 20K document corpus, FAISS searches every vector without the complexity of managed vector databases like Pinecone or Weaviate.
 
 ### 3. **Fuzzy Clustering** (`src/clustering.py`)
 - Gaussian Mixture Model with 20 components
@@ -157,9 +161,9 @@ Measured on 76 pairs of reworded questions and 76 pairs of related but different
 
 | Threshold | Reworded questions that hit | Different questions that wrongly hit |
 |-----------|-----------------------------|--------------------------------------|
-| 0.70 | 65% | 18% |
-| 0.80 | 43% | 11% |
-| **0.85** (default) | **26%** | **5%** |
+| 0.70 | 62% | 14% |
+| 0.80 | 41% | 8% |
+| **0.85** (default) | **28%** | **4%** |
 | 0.90 | 12% | 3% |
 
 Run `python eval/run_eval.py --name <label>` to measure search, cache, clustering and speed. Results are saved in `eval/results/`.
@@ -247,9 +251,12 @@ Performs a semantic search with intelligent caching.
 **Request:**
 ```json
 {
-  "query": "How do neural networks learn?"
+  "query": "How do neural networks learn?",
+  "top_k": 5
 }
 ```
+
+`top_k` (1 to 20, default 5) and `similarity_threshold` (0.70 to 0.98) are optional. A cached answer is only reused for the same `top_k`.
 
 **Response:**
 ```json
@@ -258,7 +265,7 @@ Performs a semantic search with intelligent caching.
   "cache_hit": false,
   "matched_query": null,
   "similarity_score": null,
-  "result": "first 500 characters of the best match...",
+  "result": "best matching piece of the top document...",
   "results": [
     {"doc_id": 123, "category": "sci.electronics", "text": "...", "similarity_score": 0.51, "dominant_cluster": 12}
   ],
@@ -274,8 +281,8 @@ Performs a semantic search with intelligent caching.
 | `cache_hit` | boolean | Whether result came from cache |
 | `matched_query` | string | The cached query that matched (if cache hit) |
 | `similarity_score` | float | Cosine similarity to matched query (0.0–1.0) |
-| `result` | string | Snippet (first 500 characters) of the best match |
-| `results` | array | Top 5 documents, each with `subject`, `categories` and a snippet |
+| `result` | string | The best matching piece of the top document |
+| `results` | array | Up to `top_k` documents, each with `subject`, `categories` and its best matching piece |
 | `dominant_cluster` | integer | Predicted topic cluster (0–19) |
 
 ---

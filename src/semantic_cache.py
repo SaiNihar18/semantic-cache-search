@@ -30,14 +30,15 @@ class SemanticCache:
         self.max_entries = max_entries
 
 
-    def lookup(self, query_embedding, cluster_id, threshold=None):
+    def lookup(self, query_embedding, cluster_id, threshold=None, top_k=config.TOP_K):
 
         # Allow per-query threshold override from the API; fall back to the default
         effective_threshold = threshold if threshold is not None else self.similarity_threshold
 
         # Copy the list under the lock, then compare without blocking others
         with self.lock:
-            candidates = list(self.cache.get(cluster_id, []))
+            # A saved answer only fits a request for the same number of results
+            candidates = [e for e in self.cache.get(cluster_id, []) if e["top_k"] == top_k]
 
         best_match = None
         best_score = -1
@@ -64,19 +65,20 @@ class SemanticCache:
         return {"cache_hit": False}
 
 
-    def add_to_cache(self, query, query_embedding, result, results, cluster_id):
+    def add_to_cache(self, query, query_embedding, result, results, cluster_id, top_k=config.TOP_K):
 
         with self.lock:
 
             for entry in self.cache.get(cluster_id, []):
-                if entry["query"] == query:
+                if entry["query"] == query and entry["top_k"] == top_k:
                     return
 
             entry = {
                 "query": query,
                 "embedding": query_embedding,
                 "result": result,
-                "results": results
+                "results": results,
+                "top_k": top_k
             }
 
             self.cache[cluster_id].append(entry)

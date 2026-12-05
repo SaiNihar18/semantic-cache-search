@@ -28,7 +28,8 @@ MANIFEST = json.loads(config.MANIFEST.read_text(encoding="utf-8"))
 
 
 def verify_real(documents=MANIFEST["documents"]):
-    data_check.verify(documents=documents, index_size=MANIFEST["documents"], index_dim=384, gmm_dim=384)
+    data_check.verify(documents=documents, chunks=MANIFEST["chunks"], index_size=MANIFEST["chunks"],
+                      index_dim=384, gmm_dim=384)
 
 
 def test_committed_data_matches_manifest():
@@ -50,8 +51,10 @@ def test_changed_file_is_rejected(tmp_path, monkeypatch):
 
 def test_every_search_result_has_a_readable_article():
     store = VectorStore()
-    results = store.search(np.ones((1, 384), dtype="float32") / np.sqrt(384))
+    query = np.ones((1, 384), dtype="float32") / np.sqrt(384)
+    results = store.search(query)
     assert len(results) == 5
+    assert len({r["doc_id"] for r in store.search(query, 20)}) == 20  # posts, not repeated pieces
     for r in results:
         article = store.get(r["doc_id"])
         assert article["text"] and article["subject"] == r["subject"]

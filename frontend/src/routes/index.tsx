@@ -12,14 +12,19 @@ import {
   SummaryBar,
 } from "@/components/search/Results";
 
-type Search = { q?: string; t?: number };
+type Search = { q?: string; t?: number; k?: number };
+
+const PAGE = 5;
+const MAX_RESULTS = 20;
 
 export const Route = createFileRoute("/")({
   validateSearch: (s: Record<string, unknown>): Search => {
     const t = Number(s.t);
+    const k = Math.floor(Number(s.k));
     return {
       q: typeof s.q === "string" && s.q.trim() ? s.q : undefined,
       t: Number.isFinite(t) ? Math.min(THRESHOLD_MAX, Math.max(THRESHOLD_MIN, t)) : undefined,
+      k: Number.isFinite(k) && k > PAGE ? Math.min(MAX_RESULTS, k) : undefined,
     };
   },
   head: () => ({
@@ -36,17 +41,17 @@ export const Route = createFileRoute("/")({
 });
 
 function Explorer() {
-  const { q = "", t = 0.85 } = Route.useSearch();
+  const { q = "", t = 0.85, k = PAGE } = Route.useSearch();
   const navigate = useNavigate({ from: "/" });
 
   const { data, error, isFetching, refetch } = useQuery({
-    queryKey: ["search", q, t],
+    queryKey: ["search", q, t, k],
     enabled: q.length > 0,
     // A given (query, threshold) result is reused when returning from a document.
     staleTime: Infinity,
     retry: false,
     queryFn: async ({ signal }) => {
-      const res = await searchDocs(q, t, signal);
+      const res = await searchDocs(q, t, k, signal);
       recordOp({
         query: q.length > 40 ? `${q.slice(0, 40)}…` : q,
         action: res.cache_hit ? "HIT" : "MISS",
@@ -65,7 +70,7 @@ function Explorer() {
   }, [isFetching]);
 
   function onSubmit(query: string, threshold: number) {
-    if (query === q && threshold === t) refetch();
+    if (query === q && threshold === t && k === PAGE) refetch();
     else navigate({ search: { q: query, t: threshold } });
   }
 
@@ -92,8 +97,17 @@ function Explorer() {
           <div className="animate-fade-in space-y-3">
             <SummaryBar data={data} />
             {data.results.map((r, i) => (
-              <ResultCard key={`${r.doc_id}-${i}`} item={r} rank={i + 1} />
+              <ResultCard key={`${r.doc_id}-${i}`} item={r} rank={i + 1} query={q} />
             ))}
+            {k < MAX_RESULTS && data.results.length === k && (
+              <button
+                type="button"
+                onClick={() => navigate({ search: { q, t, k: k + PAGE }, resetScroll: false })}
+                className="mx-auto block rounded-md border border-border px-4 py-2 text-sm font-medium transition-colors hover:border-brand/50 hover:text-brand"
+              >
+                Show more
+              </button>
+            )}
           </div>
         ) : (
           <EmptyState />

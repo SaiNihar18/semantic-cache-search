@@ -1,0 +1,25 @@
+{
+  "model": "BAAI/bge-small-en-v1.5",
+  "pieces": 35824,
+  "flat": {
+    "deep_text_recall_at_5": 0.69,
+    "category_precision_at_5": 0.912,
+    "category_mrr": 0.9517
+  },
+  "fp16": {
+    "deep_text_recall_at_5": 0.69,
+    "category_precision_at_5": 0.912,
+    "category_mrr": 0.9517
+  },
+  "sq8": {
+    "deep_text_recall_at_5": 0.6933,
+    "category_precision_at_5": 0.912,
+    "category_mrr": 0.9517
+  },
+  "cache": {
+    "separation_auc": 0.7796,
+    "threshold_for_5pct_wrong_hits": 0.912,
+    "correct_hit_rate_there": 0.184
+  },
+  "query_embed_p50_ms": 18.6
+}

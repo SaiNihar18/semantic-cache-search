@@ -1,4 +1,4 @@
-"""Step 5: records which data files belong together.
+"""Step 6: records which data files belong together.
 
     python -m pipeline.write_manifest
 """
@@ -17,18 +17,20 @@ def main():
     index = faiss.read_index(str(config.FAISS_INDEX))
     db = sqlite3.connect(config.DOCUMENTS_DB)
     total, indexed = db.execute("SELECT COUNT(*), SUM(indexed) FROM documents").fetchone()
+    chunks = db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
     db.close()
     with np.load(config.GMM_PARAMS) as params:
         gmm_dim = params["means"].shape[1]
 
-    if indexed != index.ntotal or gmm_dim != index.d:
-        raise SystemExit(f"Refusing to write: database {indexed} indexed posts, "
+    if chunks != index.ntotal or gmm_dim != index.d:
+        raise SystemExit(f"Refusing to write: database {chunks} pieces, "
                          f"index {index.ntotal} x {index.d}, GMM {gmm_dim}")
 
     manifest = {
         "model": config.MODEL_NAME,
         "documents": indexed,
         "documents_total": total,
+        "chunks": chunks,
         "dimension": index.d,
         "created": date.today().isoformat(),
         "checksums": {p.name: checksum(p) for p in data_files()},

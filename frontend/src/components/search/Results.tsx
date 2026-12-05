@@ -1,6 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { AlertCircle, ArrowRight, RefreshCw, Search, ServerCrash } from "lucide-react";
-import { deriveTitle, type ResultItem, type SearchResult } from "@/lib/api";
+import {
+  deriveTitle,
+  queryTerms,
+  snippetAround,
+  type ResultItem,
+  type SearchResult,
+} from "@/lib/api";
 import { GROUP_META, groupOf } from "@/lib/categories";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -50,7 +56,35 @@ export function SummaryBar({ data }: { data: SearchResult }) {
   );
 }
 
-export function ResultCard({ item, rank }: { item: ResultItem; rank: number }) {
+/** Marks the query's words inside a passage. */
+function Highlighted({ text, terms }: { text: string; terms: string[] }) {
+  if (!terms.length) return <>{text}</>;
+  const pattern = new RegExp(`\\b(${terms.join("|")})`, "gi");
+  return (
+    <>
+      {text.split(pattern).map((part, i) =>
+        i % 2 ? (
+          <mark key={i} className="rounded-sm bg-brand/20 text-foreground">
+            {part}
+          </mark>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
+export function ResultCard({
+  item,
+  rank,
+  query,
+}: {
+  item: ResultItem;
+  rank: number;
+  query: string;
+}) {
+  const terms = queryTerms(query);
   const pct = Math.max(0, Math.min(100, item.similarity_score * 100));
   return (
     <Link
@@ -74,7 +108,9 @@ export function ResultCard({ item, rank }: { item: ResultItem; rank: number }) {
         <span className="mr-2 text-muted-foreground">{rank}.</span>
         {item.subject || deriveTitle(item.text)}
       </h3>
-      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
+      <p className="mt-2 line-clamp-4 break-words text-sm leading-relaxed text-muted-foreground">
+        <Highlighted text={snippetAround(item.text, terms)} terms={terms} />
+      </p>
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
         <span className="font-mono text-muted-foreground">
           Doc {item.doc_id} · Cluster {item.dominant_cluster}

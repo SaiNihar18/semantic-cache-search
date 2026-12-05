@@ -74,13 +74,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export async function searchDocs(
   query: string,
   threshold: number,
+  topK: number,
   signal?: AbortSignal,
 ): Promise<SearchResult> {
   const start = performance.now();
   const data = await request<QueryResponse>("/query", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query, similarity_threshold: threshold }),
+    body: JSON.stringify({ query, similarity_threshold: threshold, top_k: topK }),
     signal,
   });
   return { ...data, elapsedMs: Math.round(performance.now() - start) };
@@ -101,4 +102,36 @@ export function deriveTitle(text: string, max = 80): string {
   if (!clean) return "Untitled post";
   const sentence = clean.split(/(?<=[.!?])\s/)[0];
   return sentence.length > max ? `${sentence.slice(0, max).trimEnd()}…` : sentence;
+}
+
+const STOP_WORDS = new Set(
+  "a an and are as at be best by can do does for from how i in is it my of on or should the to was what when which who why will with".split(
+    " ",
+  ),
+);
+
+/** The words of a query worth highlighting. */
+export function queryTerms(query: string): string[] {
+  const words = query.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  return [...new Set(words.filter((w) => w.length > 1 && !STOP_WORDS.has(w)))];
+}
+
+/** The part of a passage with the most query words, so the match is visible on the card. */
+export function snippetAround(text: string, terms: string[], size = 280): string {
+  if (text.length <= size) return text;
+  const lower = text.toLowerCase();
+  const positions = terms.flatMap((t) => {
+    const found: number[] = [];
+    for (let i = lower.indexOf(t); i !== -1; i = lower.indexOf(t, i + 1)) found.push(i);
+    return found;
+  });
+  let start = 0;
+  let most = 0;
+  for (const p of positions) {
+    const from = Math.max(0, p - 60);
+    const count = positions.filter((q) => q >= from && q < from + size).length;
+    if (count > most) [start, most] = [from, count];
+  }
+  const piece = text.slice(start, start + size).trim();
+  return `${start > 0 ? "…" : ""}${piece}${start + size < text.length ? "…" : ""}`;
 }

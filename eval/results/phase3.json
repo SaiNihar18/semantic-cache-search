@@ -1,0 +1,94 @@
+{
+  "memory_after_load_mb": 428,
+  "search": {
+    "queries": 100,
+    "category_precision_at_5": 0.904,
+    "category_mrr": 0.9633
+  },
+  "deep_text": {
+    "queries": 300,
+    "recall_at_5": 0.7033
+  },
+  "cache": {
+    "same_pairs": 76,
+    "different_pairs": 76,
+    "same_pairs_in_different_clusters": 0.132,
+    "thresholds": [
+      {
+        "threshold": 0.7,
+        "correct_hit_rate": 0.618,
+        "wrong_hit_rate": 0.145,
+        "correct_hit_rate_ignoring_clusters": 0.711,
+        "wrong_hit_rate_ignoring_clusters": 0.184
+      },
+      {
+        "threshold": 0.75,
+        "correct_hit_rate": 0.553,
+        "wrong_hit_rate": 0.118,
+        "correct_hit_rate_ignoring_clusters": 0.632,
+        "wrong_hit_rate_ignoring_clusters": 0.145
+      },
+      {
+        "threshold": 0.8,
+        "correct_hit_rate": 0.408,
+        "wrong_hit_rate": 0.079,
+        "correct_hit_rate_ignoring_clusters": 0.461,
+        "wrong_hit_rate_ignoring_clusters": 0.105
+      },
+      {
+        "threshold": 0.85,
+        "correct_hit_rate": 0.276,
+        "wrong_hit_rate": 0.039,
+        "correct_hit_rate_ignoring_clusters": 0.289,
+        "wrong_hit_rate_ignoring_clusters": 0.053
+      },
+      {
+        "threshold": 0.9,
+        "correct_hit_rate": 0.118,
+        "wrong_hit_rate": 0.026,
+        "correct_hit_rate_ignoring_clusters": 0.118,
+        "wrong_hit_rate_ignoring_clusters": 0.026
+      },
+      {
+        "threshold": 0.95,
+        "correct_hit_rate": 0.026,
+        "wrong_hit_rate": 0.013,
+        "correct_hit_rate_ignoring_clusters": 0.026,
+        "wrong_hit_rate_ignoring_clusters": 0.013
+      },
+      {
+        "threshold": 0.98,
+        "correct_hit_rate": 0.0,
+        "wrong_hit_rate": 0.013,
+        "correct_hit_rate_ignoring_clusters": 0.0,
+        "wrong_hit_rate_ignoring_clusters": 0.013
+      }
+    ]
+  },
+  "clustering": {
+    "mean_top_probability": 0.99,
+    "share_top_above_0_99": 0.9232,
+    "share_second_cluster_0_20_or_more": 0.0184,
+    "nmi_vs_topic_folders": 0.6015
+  },
+  "truncation": {
+    "model_token_limit": 256,
+    "pieces": 35824,
+    "share_pieces_cut": 0.0,
+    "share_all_tokens_ignored": 0.0
+  },
+  "speed": {
+    "embed": {
+      "p50_ms": 9.58,
+      "p95_ms": 10.97
+    },
+    "cluster": {
+      "p50_ms": 0.17,
+      "p95_ms": 0.24
+    },
+    "faiss_and_text": {
+      "p50_ms": 3.32,
+      "p95_ms": 4.63
+    }
+  }
+}
