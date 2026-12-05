@@ -30,15 +30,22 @@ class SemanticCache:
         self.max_entries = max_entries
 
 
-    def lookup(self, query_embedding, cluster_id, threshold=None, top_k=config.TOP_K):
+    def lookup(self, query_embedding, cluster_ids, threshold=None, top_k=config.TOP_K, category=None):
+        """cluster_ids: the clusters to search, most likely first (or a single id)."""
+
+        if isinstance(cluster_ids, int):
+            cluster_ids = [cluster_ids]
 
         # Allow per-query threshold override from the API; fall back to the default
         effective_threshold = threshold if threshold is not None else self.similarity_threshold
 
         # Copy the list under the lock, then compare without blocking others
         with self.lock:
-            # A saved answer only fits a request for the same number of results
-            candidates = [e for e in self.cache.get(cluster_id, []) if e["top_k"] == top_k]
+            # A saved answer only fits a request with the same options
+            candidates = [
+                e for cluster_id in cluster_ids for e in self.cache.get(cluster_id, [])
+                if e["top_k"] == top_k and e["category"] == category
+            ]
 
         best_match = None
         best_score = -1
@@ -59,18 +66,19 @@ class SemanticCache:
                 "similarity_score": float(best_score),
                 "result": best_match.get("result"),
                 "results": best_match.get("results", []),
-                "dominant_cluster": int(cluster_id)
+                "dominant_cluster": int(cluster_ids[0])
             }
 
         return {"cache_hit": False}
 
 
-    def add_to_cache(self, query, query_embedding, result, results, cluster_id, top_k=config.TOP_K):
+    def add_to_cache(self, query, query_embedding, result, results, cluster_id, top_k=config.TOP_K,
+                     category=None):
 
         with self.lock:
 
             for entry in self.cache.get(cluster_id, []):
-                if entry["query"] == query and entry["top_k"] == top_k:
+                if entry["query"] == query and entry["top_k"] == top_k and entry["category"] == category:
                     return
 
             entry = {
@@ -78,7 +86,8 @@ class SemanticCache:
                 "embedding": query_embedding,
                 "result": result,
                 "results": results,
-                "top_k": top_k
+                "top_k": top_k,
+                "category": category
             }
 
             self.cache[cluster_id].append(entry)

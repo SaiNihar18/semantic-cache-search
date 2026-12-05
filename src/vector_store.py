@@ -33,6 +33,23 @@ class VectorStore:
         self.indexed_count = self._query("SELECT COUNT(*) AS n FROM documents WHERE indexed = 1")[0]["n"]
         self.chunk_count = self._query("SELECT COUNT(*) AS n FROM chunks")[0]["n"]
 
+        self.clusters = {
+            row["cluster_id"]: {
+                "cluster": row["cluster_id"],
+                "label": ", ".join(json.loads(row["words"])[:3]),
+                "words": json.loads(row["words"]),
+                "categories": [{"category": c, "share": s} for c, s in json.loads(row["categories"])],
+                "size": row["size"]
+            }
+            for row in self._query("SELECT * FROM clusters ORDER BY cluster_id")
+        }
+
+        self.categories = sorted({
+            category
+            for row in self._query("SELECT DISTINCT categories FROM documents WHERE indexed = 1")
+            for category in json.loads(row["categories"])
+        })
+
     def _query(self, sql, parameters=()):
 
         # One short-lived read-only connection per call is safe across threads
@@ -46,15 +63,19 @@ class VectorStore:
 
         return {row[key]: row for row in self._query(f"{select} WHERE {key} IN ({marks})", ids)}
 
-    @staticmethod
-    def _summary(row):
+    def label(self, cluster):
+
+        return self.clusters[cluster]["label"] if cluster in self.clusters else ""
+
+    def _summary(self, row):
 
         return {
             "doc_id": row["doc_id"],
             "category": row["category"],
             "categories": json.loads(row["categories"]),
             "subject": row["subject"],
-            "dominant_cluster": row["dominant_cluster"]
+            "dominant_cluster": row["dominant_cluster"],
+            "cluster_label": self.label(row["dominant_cluster"])
         }
 
     def get(self, doc_id):
@@ -70,12 +91,16 @@ class VectorStore:
             **self._summary(rows[0]),
             "text": unpack(rows[0]["display_text"]),
             "cluster_probabilities": [
-                {"cluster": c, "probability": p} for c, p in json.loads(rows[0]["top_clusters"])
+                {"cluster": c, "probability": p, "label": self.label(c)}
+                for c, p in json.loads(rows[0]["top_clusters"])
             ]
         }
 
-    def search(self, query_embedding, top_k=config.TOP_K):
-        """The top_k posts, each scored and illustrated by its best matching piece."""
+    def search(self, query_embedding, top_k=config.TOP_K, category=None):
+        """The top_k posts, each scored and illustrated by its best matching piece.
+
+        With a category, only posts from that topic folder are returned.
+        """
 
         wanted = PIECES_PER_SEARCH
 
@@ -88,13 +113,17 @@ class VectorStore:
             for score, chunk_id in found:
                 best.setdefault(pieces[chunk_id]["doc_id"], (score, chunk_id))
 
+            posts = self._by_id(f"SELECT {COLUMNS} FROM documents", "doc_id", list(best))
+
+            if category:
+                best = {d: v for d, v in best.items() if category in json.loads(posts[d]["categories"])}
+
             # One long post can fill the list with its own pieces; look further
             if len(best) >= top_k or wanted >= self.index.ntotal:
                 break
             wanted *= 4
 
         top = list(best.items())[:top_k]
-        posts = self._by_id(f"SELECT {COLUMNS} FROM documents", "doc_id", [doc_id for doc_id, _ in top])
 
         return [
             {

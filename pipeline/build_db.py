@@ -8,6 +8,7 @@ import zlib
 
 import numpy as np
 
+from pipeline import labels
 from pipeline.chunk import load_chunks
 from pipeline.prepare import load_posts
 from src import config
@@ -29,6 +30,12 @@ CREATE TABLE chunks (
     doc_id   INTEGER NOT NULL,
     position INTEGER NOT NULL,
     text     BLOB NOT NULL            -- zlib
+);
+CREATE TABLE clusters (
+    cluster_id INTEGER PRIMARY KEY,
+    words      TEXT NOT NULL,   -- JSON list of distinctive words
+    categories TEXT NOT NULL,   -- JSON list of [topic folder, share]
+    size       INTEGER NOT NULL
 );
 """
 
@@ -65,6 +72,10 @@ def main():
                 int(post["indexed"]), dominant, json.dumps(top)))
         db.executemany("INSERT INTO chunks VALUES (?,?,?,?)",
                        [(c["chunk_id"], c["doc_id"], c["position"], pack(c["text"])) for c in chunks])
+        indexed = [p for p in posts if p["indexed"]]
+        described = labels.describe(indexed, [clusters_of(p)[0] for p in indexed], probabilities.shape[1])
+        db.executemany("INSERT INTO clusters VALUES (?,?,?,?)",
+                       [(i, json.dumps(w), json.dumps(c), n) for i, (w, c, n) in enumerate(described)])
     db.close()
     print(f"Saved {len(posts)} posts and {len(chunks)} pieces to {config.DOCUMENTS_DB} "
           f"({config.DOCUMENTS_DB.stat().st_size / 1024 / 1024:.1f} MB)")

@@ -111,10 +111,13 @@ MiniLM balances speed and quality. Unlike larger models like BERT-large (350M+ p
 Local in-memory search eliminates network latency. For a 20K document corpus, FAISS searches every vector without the complexity of managed vector databases like Pinecone or Weaviate.
 
 ### 3. **Fuzzy Clustering** (`src/clustering.py`)
-- Gaussian Mixture Model with 20 components
-- Provides a probability for every cluster (in practice about 90% of documents are over 99% in one cluster)
+- Each post's piece vectors are averaged, reduced from 384 to 20 dimensions with PCA, and grouped by a Gaussian Mixture Model (full covariance, 20 clusters)
+- BIC has its lowest point at 20 clusters ([chart](eval/results/bic.png)), in 5 of 5 random starts
+- About 12% of posts have a second cluster with probability 0.20 or more; most still belong mainly to one
+- Each cluster is named by its distinctive words, for example "space, nasa, launch" ([clusters against topic folders](eval/results/clusters_by_topic.png))
 - Stored as plain arrays in `data/app/gmm_params.npz`
-- Trained on document embeddings to discover natural topic groupings
+
+**What the clusters are used for:** organising the cache, showing the topic mix of a query and naming each result's group. Document search is **not** limited by cluster: searching only a query's top cluster would have lost 13% of the results full search finds (4% with three clusters).
 
 **Why GMM over K-Means?**  
 Documents often span multiple topics. GMM assigns soft probabilities rather than hard boundaries, better capturing the fuzzy nature of real-world text.
@@ -122,7 +125,7 @@ Documents often span multiple topics. GMM assigns soft probabilities rather than
 ### 4. **Semantic Cache** (`src/semantic_cache.py`)
 The most innovative component. Instead of caching exact string matches, it:
 
-- Organizes cache entries by cluster ID (reduces search space)
+- Organizes cache entries by cluster ID and checks the query's leading clusters (reduces search space)
 - Compares new queries against cached query embeddings
 - Returns cached results when cosine similarity exceeds 0.85
 - Skips duplicate entries, keeps at most 2,000, and is safe with simultaneous requests
@@ -161,9 +164,9 @@ Measured on 76 pairs of reworded questions and 76 pairs of related but different
 
 | Threshold | Reworded questions that hit | Different questions that wrongly hit |
 |-----------|-----------------------------|--------------------------------------|
-| 0.70 | 62% | 14% |
-| 0.80 | 41% | 8% |
-| **0.85** (default) | **28%** | **4%** |
+| 0.70 | 63% | 18% |
+| 0.80 | 43% | 10% |
+| **0.85** (default) | **26%** | **5%** |
 | 0.90 | 12% | 3% |
 
 Run `python eval/run_eval.py --name <label>` to measure search, cache, clustering and speed. Results are saved in `eval/results/`.
@@ -256,7 +259,9 @@ Performs a semantic search with intelligent caching.
 }
 ```
 
-`top_k` (1 to 20, default 5) and `similarity_threshold` (0.70 to 0.98) are optional. A cached answer is only reused for the same `top_k`.
+`top_k` (1 to 20, default 5), `category` (one of the 20 topic folders) and `similarity_threshold` (0.70 to 0.98) are optional. A cached answer is only reused for the same `top_k` and `category`.
+
+The response also has `query_clusters`: the query's top three clusters with their probabilities and names.
 
 **Response:**
 ```json
@@ -319,6 +324,10 @@ Flushes all cached entries and resets statistics. Needs the `X-Admin-Token` head
 ### `GET /document/{doc_id}` — One Document
 
 Returns the full readable article with its subject, groups and cluster probabilities.
+
+### `GET /clusters` — Cluster Names
+
+Returns each cluster's distinctive words, main topic folders and size.
 
 ### `GET /health` — Status
 

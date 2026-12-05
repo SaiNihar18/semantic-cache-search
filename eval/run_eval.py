@@ -23,7 +23,7 @@ from sklearn.metrics import normalized_mutual_info_score
 from pipeline.chunk import embed_text, load_chunks
 from pipeline.prepare import load_posts
 from src import config
-from src.clustering import ClusterPredictor
+from src.clustering import ClusterPredictor, covering_clusters
 from src.embedding_model import EmbeddingModel
 from src.vector_store import VectorStore
 
@@ -100,8 +100,9 @@ def main():
     rows = []
     for pair in load("cache_pairs.json"):
         a, b = model.embed(pair["a"]), model.embed(pair["b"])
+        # a is cached first; b can find it if a's cluster is one that b checks
         rows.append((pair["same"], float(a[0] @ b[0]),
-                     clusters.predict_cluster(a) == clusters.predict_cluster(b)))
+                     clusters.predict_cluster(a) in covering_clusters(clusters.top_clusters(b))))
     same = [r for r in rows if r[0]]
     diff = [r for r in rows if not r[0]]
     table = []
@@ -129,6 +130,21 @@ def main():
         "share_second_cluster_0_20_or_more": round(float((ordered[:, -2] >= 0.20).mean()), 4),
         "nmi_vs_topic_folders": round(float(normalized_mutual_info_score(*zip(*rows))), 4),
     }
+
+    # Would searching only the query's clusters lose results that full search finds?
+    queries = [q["query"] for q in load("search_queries.json")]
+    found = {1: [], 2: [], 3: []}
+    for query in queries:
+        emb = model.embed(query)
+        top = [c for c, _ in clusters.top_clusters(emb)]
+        for r in store.search(emb):
+            for n in found:
+                found[n].append(r["dominant_cluster"] in top[:n])
+    report["cluster_routed_search"] = {
+        f"share_of_full_results_kept_with_{n}_clusters": round(float(np.mean(v)), 4) for n, v in found.items()}
+
+    second = [clusters.top_clusters(model.embed(q))[1][1] >= 0.20 for q in queries]
+    report["clustering"]["share_queries_second_cluster_0_20_or_more"] = round(float(np.mean(second)), 4)
 
     # 5. Is anything longer than the model reads?
     tokenizer, limit = model.model.tokenizer, model.model.max_seq_length

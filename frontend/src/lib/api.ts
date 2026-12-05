@@ -10,7 +10,10 @@ export type ResultItem = {
   text: string;
   similarity_score: number;
   dominant_cluster: number;
+  cluster_label: string;
 };
+
+export type ClusterShare = { cluster: number; probability: number; label: string };
 
 export type QueryResponse = {
   query: string;
@@ -20,6 +23,7 @@ export type QueryResponse = {
   result: string;
   results: ResultItem[];
   dominant_cluster: number;
+  query_clusters: ClusterShare[];
 };
 
 export type SearchResult = QueryResponse & { elapsedMs: number };
@@ -39,7 +43,8 @@ export type FullDoc = {
   /** The full article with its original punctuation and line breaks. */
   text: string;
   dominant_cluster: number;
-  cluster_probabilities: { cluster: number; probability: number }[];
+  cluster_label: string;
+  cluster_probabilities: ClusterShare[];
 };
 
 export class ApiError extends Error {
@@ -75,13 +80,14 @@ export async function searchDocs(
   query: string,
   threshold: number,
   topK: number,
+  category: string | undefined,
   signal?: AbortSignal,
 ): Promise<SearchResult> {
   const start = performance.now();
   const data = await request<QueryResponse>("/query", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query, similarity_threshold: threshold, top_k: topK }),
+    body: JSON.stringify({ query, similarity_threshold: threshold, top_k: topK, category }),
     signal,
   });
   return { ...data, elapsedMs: Math.round(performance.now() - start) };

@@ -27,4 +27,6 @@ PROBABILITIES = BUILD / "probabilities.npz"
 
 SIMILARITY_THRESHOLD = 0.85
 CACHE_MAX_ENTRIES = 2000
+# A cache lookup checks the query's leading clusters until this much probability is covered
+CACHE_CLUSTER_MASS = 0.9
 TOP_K = 5

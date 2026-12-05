@@ -4,6 +4,7 @@ import {
   deriveTitle,
   queryTerms,
   snippetAround,
+  type ClusterShare,
   type ResultItem,
   type SearchResult,
 } from "@/lib/api";
@@ -49,7 +50,6 @@ export function SummaryBar({ data }: { data: SearchResult }) {
       </div>
       <div className="flex items-center gap-4 font-mono text-xs text-muted-foreground">
         <span>{data.elapsedMs} ms</span>
-        <span>Cluster {data.dominant_cluster}</span>
         <span>{data.results.length} results</span>
       </div>
     </div>
@@ -72,6 +72,26 @@ function Highlighted({ text, terms }: { text: string; terms: string[] }) {
         ),
       )}
     </>
+  );
+}
+
+/** How the query divides between clusters. */
+export function QueryClusters({ clusters }: { clusters: ClusterShare[] }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <span>Your query looks like:</span>
+      {clusters
+        .filter((c, i) => i === 0 || c.probability >= 0.05)
+        .map((c) => (
+          <span
+            key={c.cluster}
+            className="rounded-md border border-border bg-secondary/60 px-2 py-0.5"
+          >
+            {c.label}{" "}
+            <span className="font-mono text-brand">{Math.round(c.probability * 100)}%</span>
+          </span>
+        ))}
+    </div>
   );
 }
 
@@ -113,7 +133,7 @@ export function ResultCard({
       </p>
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
         <span className="font-mono text-muted-foreground">
-          Doc {item.doc_id} · Cluster {item.dominant_cluster}
+          Doc {item.doc_id} · {item.cluster_label}
         </span>
         <span className="inline-flex items-center gap-1 font-medium text-brand">
           Read article

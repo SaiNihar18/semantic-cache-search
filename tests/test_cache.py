@@ -54,3 +54,11 @@ def test_a_saved_answer_only_serves_the_same_number_of_results():
     assert not cache.lookup(vec(1, 0), 0, top_k=10)["cache_hit"]
     cache.add_to_cache("a", vec(1, 0), "text", [1], 0, top_k=10)
     assert cache.stats()["total_entries"] == 2
+
+
+def test_lookup_checks_every_given_cluster():
+    cache = SemanticCache()
+    add(cache, "a", vec(1, 0), cluster=3)
+    assert not cache.lookup(vec(1, 0), [1])["cache_hit"]
+    assert cache.lookup(vec(1, 0), [1, 3])["matched_query"] == "a"
+

@@ -160,11 +160,23 @@ function DocumentPage() {
               <div className="mt-2 font-mono text-sm">{data?.category ?? "..."}</div>
             </div>
             <div className="panel p-4">
-              <div className="label-caps">Dominant cluster</div>
-              <div className="mt-2 font-mono text-sm">
-                {data ? `Cluster ${data.dominant_cluster}` : "..."}
-              </div>
-              <div className="mt-1 text-xs text-muted-foreground">GMM soft assignment</div>
+              <div className="label-caps">Topic clusters</div>
+              {data ? (
+                <ul className="mt-2 space-y-1 text-sm">
+                  {data.cluster_probabilities
+                    .filter((c, i) => i === 0 || c.probability >= 0.05)
+                    .map((c) => (
+                      <li key={c.cluster} className="flex justify-between gap-2">
+                        <span>{c.label}</span>
+                        <span className="font-mono text-brand">
+                          {Math.round(c.probability * 100)}%
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                <div className="mt-2 text-sm">...</div>
+              )}
             </div>
             <button
               type="button"

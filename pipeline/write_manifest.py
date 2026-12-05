@@ -20,7 +20,7 @@ def main():
     chunks = db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
     db.close()
     with np.load(config.GMM_PARAMS) as params:
-        gmm_dim = params["means"].shape[1]
+        gmm_dim = params["pca_components"].shape[1]
 
     if chunks != index.ntotal or gmm_dim != index.d:
         raise SystemExit(f"Refusing to write: database {chunks} pieces, "

@@ -7,7 +7,7 @@
   "created": "2026-12-06",
   "checksums": {
     "index.faiss": "7d0765bda67b7ce1f21c7d75ec2edaaa6ada23f627323deb996bf1ad18e15050",
-    "docs.db": "4e1718fbc17748a8ae32261433de0032aa47672d3fdbf21affa683e2d6503d99",
-    "gmm_params.npz": "c311d0bd0eaabbfe46c99eac136d01119657e1286d80325bb9a34c64b706ab39"
+    "docs.db": "1dfff2f4b78f5ae4b78852b1bfa0c11bb6d8e1fee0c09b3e8e77d7056f308e4f",
+    "gmm_params.npz": "935cd66ce4bf28f54418cf5fe1be3adadeb07b42b0ca7535fbcc1d7fb6104c28"
   }
 }

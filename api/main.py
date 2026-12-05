@@ -16,7 +16,7 @@ from src import config, data_check
 from src.semantic_cache import SemanticCache
 from src.embedding_model import EmbeddingModel
 from src.vector_store import VectorStore
-from src.clustering import ClusterPredictor
+from src.clustering import ClusterPredictor, covering_clusters
 
 
 app = FastAPI()
@@ -71,6 +71,7 @@ class QueryRequest(BaseModel):
         description="Override the default 0.85 cache similarity threshold for this query"
     )
     top_k: int = Field(default=config.TOP_K, ge=1, le=20, description="Number of results")
+    category: Optional[str] = Field(default=None, description="Only return posts from this topic folder")
 
 
 hit_count = 0
@@ -88,12 +89,20 @@ def query_api(request: QueryRequest):
     if not query:
         raise HTTPException(status_code=422, detail="Query must not be empty")
 
+    if request.category and request.category not in vector_store.categories:
+        raise HTTPException(status_code=422, detail=f"Unknown category: {request.category}")
+
     query_embedding = embedding_model.embed(query)
 
-    cluster_id = int(cluster_model.predict_cluster(query_embedding))
+    top = cluster_model.top_clusters(query_embedding)
+    cluster_id = top[0][0]
+    query_clusters = [
+        {"cluster": c, "probability": round(p, 4), "label": vector_store.label(c)} for c, p in top
+    ]
 
     cache_result = cache.lookup(
-        query_embedding, cluster_id, threshold=request.similarity_threshold, top_k=request.top_k)
+        query_embedding, covering_clusters(top), threshold=request.similarity_threshold,
+        top_k=request.top_k, category=request.category)
 
     if cache_result["cache_hit"]:
 
@@ -107,16 +116,18 @@ def query_api(request: QueryRequest):
             "similarity_score": cache_result.get("similarity_score"),
             "result": cache_result.get("result"),
             "results": cache_result.get("results"),
-            "dominant_cluster": cluster_id
+            "dominant_cluster": cluster_id,
+            "query_clusters": query_clusters
         }
 
-    search_results = vector_store.search(query_embedding, request.top_k)
+    search_results = vector_store.search(query_embedding, request.top_k, request.category)
 
-    result_text = search_results[0]["text"]
+    result_text = search_results[0]["text"] if search_results else ""
 
     results_list = search_results
 
-    cache.add_to_cache(query, query_embedding, result_text, results_list, cluster_id, request.top_k)
+    cache.add_to_cache(
+        query, query_embedding, result_text, results_list, cluster_id, request.top_k, request.category)
 
     with counter_lock:
         miss_count += 1
@@ -128,8 +139,15 @@ def query_api(request: QueryRequest):
         "similarity_score": None,
         "result": result_text,
         "results": results_list,
-        "dominant_cluster": cluster_id
+        "dominant_cluster": cluster_id,
+        "query_clusters": query_clusters
     }
+
+
+@app.get("/clusters")
+def clusters():
+    """Every cluster with its distinctive words, main topic folders and size."""
+    return list(vector_store.clusters.values())
 
 
 @app.get("/health")

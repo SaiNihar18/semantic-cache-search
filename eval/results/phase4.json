@@ -1,0 +1,100 @@
+{
+  "memory_after_load_mb": 429,
+  "search": {
+    "queries": 100,
+    "category_precision_at_5": 0.904,
+    "category_mrr": 0.9633
+  },
+  "deep_text": {
+    "queries": 300,
+    "recall_at_5": 0.7033
+  },
+  "cache": {
+    "same_pairs": 76,
+    "different_pairs": 76,
+    "same_pairs_in_different_clusters": 0.105,
+    "thresholds": [
+      {
+        "threshold": 0.7,
+        "correct_hit_rate": 0.632,
+        "wrong_hit_rate": 0.184,
+        "correct_hit_rate_ignoring_clusters": 0.711,
+        "wrong_hit_rate_ignoring_clusters": 0.184
+      },
+      {
+        "threshold": 0.75,
+        "correct_hit_rate": 0.566,
+        "wrong_hit_rate": 0.145,
+        "correct_hit_rate_ignoring_clusters": 0.632,
+        "wrong_hit_rate_ignoring_clusters": 0.145
+      },
+      {
+        "threshold": 0.8,
+        "correct_hit_rate": 0.434,
+        "wrong_hit_rate": 0.105,
+        "correct_hit_rate_ignoring_clusters": 0.461,
+        "wrong_hit_rate_ignoring_clusters": 0.105
+      },
+      {
+        "threshold": 0.85,
+        "correct_hit_rate": 0.263,
+        "wrong_hit_rate": 0.053,
+        "correct_hit_rate_ignoring_clusters": 0.289,
+        "wrong_hit_rate_ignoring_clusters": 0.053
+      },
+      {
+        "threshold": 0.9,
+        "correct_hit_rate": 0.118,
+        "wrong_hit_rate": 0.026,
+        "correct_hit_rate_ignoring_clusters": 0.118,
+        "wrong_hit_rate_ignoring_clusters": 0.026
+      },
+      {
+        "threshold": 0.95,
+        "correct_hit_rate": 0.026,
+        "wrong_hit_rate": 0.013,
+        "correct_hit_rate_ignoring_clusters": 0.026,
+        "wrong_hit_rate_ignoring_clusters": 0.013
+      },
+      {
+        "threshold": 0.98,
+        "correct_hit_rate": 0.0,
+        "wrong_hit_rate": 0.013,
+        "correct_hit_rate_ignoring_clusters": 0.0,
+        "wrong_hit_rate_ignoring_clusters": 0.013
+      }
+    ]
+  },
+  "clustering": {
+    "mean_top_probability": 0.93,
+    "share_top_above_0_99": 0.5677,
+    "share_second_cluster_0_20_or_more": 0.1179,
+    "nmi_vs_topic_folders": 0.594,
+    "share_queries_second_cluster_0_20_or_more": 0.1
+  },
+  "cluster_routed_search": {
+    "share_of_full_results_kept_with_1_clusters": 0.868,
+    "share_of_full_results_kept_with_2_clusters": 0.944,
+    "share_of_full_results_kept_with_3_clusters": 0.964
+  },
+  "truncation": {
+    "model_token_limit": 256,
+    "pieces": 35824,
+    "share_pieces_cut": 0.0,
+    "share_all_tokens_ignored": 0.0
+  },
+  "speed": {
+    "embed": {
+      "p50_ms": 9.06,
+      "p95_ms": 11.24
+    },
+    "cluster": {
+      "p50_ms": 0.18,
+      "p95_ms": 0.33
+    },
+    "faiss_and_text": {
+      "p50_ms": 3.45,
+      "p95_ms": 4.37
+    }
+  }
+}

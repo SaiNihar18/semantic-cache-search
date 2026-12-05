@@ -22,7 +22,13 @@ class FakeStore:
     chunk_count = 1
     index = SimpleNamespace(ntotal=1, d=2)
 
-    def search(self, embedding, top_k):
+    categories = ["sci.space", "rec.autos"]
+    clusters = {2: {"cluster": 2, "label": "space"}}
+
+    def label(self, cluster):
+        return "space"
+
+    def search(self, embedding, top_k, category=None):
         return [{**DOC, "similarity_score": 0.9}] * top_k
 
     def get(self, doc_id):
@@ -33,8 +39,8 @@ class FakeClusters:
     dimension = 2
     n_clusters = 3
 
-    def predict_cluster(self, embedding):
-        return 2
+    def top_clusters(self, embedding):
+        return [(2, 0.7), (1, 0.3)]
 
 
 @pytest.fixture
@@ -65,6 +71,17 @@ def test_number_of_results_is_part_of_the_cache_match(client):
     assert more["cache_hit"] is False and len(more["results"]) == 10
     assert ask(5)["cache_hit"] is True and len(ask(5)["results"]) == 5
     assert client.post("/query", json={"query": "rockets", "top_k": 21}).status_code == 422
+
+
+def test_topic_filter_and_query_clusters(client):
+    def ask(**extra):
+        return client.post("/query", json={"query": "rockets", **extra})
+
+    assert ask().json()["query_clusters"][0] == {"cluster": 2, "probability": 0.7, "label": "space"}
+    assert ask(category="rec.autos").json()["cache_hit"] is False  # not answered by the unfiltered entry
+    assert ask(category="rec.autos").json()["cache_hit"] is True
+    assert ask(category="no.such.group").status_code == 422
+    assert client.get("/clusters").json() == [{"cluster": 2, "label": "space"}]
 
 
 def test_bad_input_and_unknown_document(client):
