@@ -1,0 +1,762 @@
+[
+ {
+  "a": "how do rockets work",
+  "b": "how does a rocket work",
+  "same": true
+ },
+ {
+  "a": "best graphics card for gaming",
+  "b": "which graphics card is best for games",
+  "same": true
+ },
+ {
+  "a": "treatment for migraine",
+  "b": "how to treat migraine headaches",
+  "same": true
+ },
+ {
+  "a": "what is the clipper chip",
+  "b": "explain the clipper chip",
+  "same": true
+ },
+ {
+  "a": "how secure is des",
+  "b": "is des encryption safe",
+  "same": true
+ },
+ {
+  "a": "how to fix squeaking brakes",
+  "b": "my car brakes squeal how do i fix them",
+  "same": true
+ },
+ {
+  "a": "first motorcycle advice",
+  "b": "which bike should a beginner buy",
+  "same": true
+ },
+ {
+  "a": "who will win the stanley cup",
+  "b": "stanley cup winner prediction",
+  "same": true
+ },
+ {
+  "a": "does gun control reduce crime",
+  "b": "do gun laws lower crime rates",
+  "same": true
+ },
+ {
+  "a": "meaning of the resurrection",
+  "b": "why is the resurrection important",
+  "same": true
+ },
+ {
+  "a": "what is atheism",
+  "b": "define atheism",
+  "same": true
+ },
+ {
+  "a": "how to convert image formats",
+  "b": "converting pictures from one file format to another",
+  "same": true
+ },
+ {
+  "a": "windows keeps crashing",
+  "b": "why does windows crash all the time",
+  "same": true
+ },
+ {
+  "a": "upgrade mac memory",
+  "b": "how to add ram to a macintosh",
+  "same": true
+ },
+ {
+  "a": "ide vs scsi",
+  "b": "difference between ide and scsi drives",
+  "same": true
+ },
+ {
+  "a": "sell my used computer",
+  "b": "selling a second hand pc",
+  "same": true
+ },
+ {
+  "a": "how to reach orbit",
+  "b": "how do spacecraft get into orbit",
+  "same": true
+ },
+ {
+  "a": "cost of going to mars",
+  "b": "how expensive is a mars mission",
+  "same": true
+ },
+ {
+  "a": "hubble repair",
+  "b": "fixing the hubble space telescope",
+  "same": true
+ },
+ {
+  "a": "how does public key encryption work",
+  "b": "explain public key cryptography",
+  "same": true
+ },
+ {
+  "a": "encrypt email with pgp",
+  "b": "how to use pgp for secure mail",
+  "same": true
+ },
+ {
+  "a": "engine burning oil",
+  "b": "why is my car using up oil",
+  "same": true
+ },
+ {
+  "a": "manual or automatic transmission",
+  "b": "is stick shift better than automatic",
+  "same": true
+ },
+ {
+  "a": "what helmet to buy",
+  "b": "recommend a motorcycle helmet",
+  "same": true
+ },
+ {
+  "a": "how to countersteer",
+  "b": "what is counter steering on a motorcycle",
+  "same": true
+ },
+ {
+  "a": "best pitcher this year",
+  "b": "who is the top pitcher this season",
+  "same": true
+ },
+ {
+  "a": "designated hitter rule",
+  "b": "should baseball get rid of the dh",
+  "same": true
+ },
+ {
+  "a": "best goalie in the nhl",
+  "b": "who is the greatest goaltender in hockey right now",
+  "same": true
+ },
+ {
+  "a": "symptoms of kidney stones",
+  "b": "how do i know if i have a kidney stone",
+  "same": true
+ },
+ {
+  "a": "is msg harmful",
+  "b": "does monosodium glutamate cause health problems",
+  "same": true
+ },
+ {
+  "a": "build a power supply",
+  "b": "how to make a dc power supply circuit",
+  "same": true
+ },
+ {
+  "a": "resistor for led",
+  "b": "what resistor value do i need for an led",
+  "same": true
+ },
+ {
+  "a": "how to solder",
+  "b": "soldering tips for beginners",
+  "same": true
+ },
+ {
+  "a": "second amendment meaning",
+  "b": "what does the second amendment protect",
+  "same": true
+ },
+ {
+  "a": "what happened at waco",
+  "b": "explain the waco siege",
+  "same": true
+ },
+ {
+  "a": "israel palestine history",
+  "b": "background of the israeli palestinian conflict",
+  "same": true
+ },
+ {
+  "a": "armenian genocide",
+  "b": "turkish massacre of armenians",
+  "same": true
+ },
+ {
+  "a": "national health care debate",
+  "b": "arguments over government health insurance",
+  "same": true
+ },
+ {
+  "a": "raise taxes to cut deficit",
+  "b": "should taxes go up to reduce the budget deficit",
+  "same": true
+ },
+ {
+  "a": "legalize drugs",
+  "b": "should drugs be made legal",
+  "same": true
+ },
+ {
+  "a": "what is the trinity",
+  "b": "explain the doctrine of the trinity",
+  "same": true
+ },
+ {
+  "a": "bible on baptism",
+  "b": "what does scripture teach about being baptised",
+  "same": true
+ },
+ {
+  "a": "saved by faith alone",
+  "b": "is faith enough for salvation",
+  "same": true
+ },
+ {
+  "a": "morality without god",
+  "b": "can you be moral without religion",
+  "same": true
+ },
+ {
+  "a": "proof that god exists",
+  "b": "is there evidence for the existence of god",
+  "same": true
+ },
+ {
+  "a": "ray tracing software",
+  "b": "programs for ray traced rendering",
+  "same": true
+ },
+ {
+  "a": "x11 connection refused",
+  "b": "cannot open display in x windows",
+  "same": true
+ },
+ {
+  "a": "motif widget tutorial",
+  "b": "how do i write a motif widget",
+  "same": true
+ },
+ {
+  "a": "printer driver windows",
+  "b": "installing printer drivers on windows",
+  "same": true
+ },
+ {
+  "a": "powerbook battery dies",
+  "b": "my powerbook battery does not last",
+  "same": true
+ },
+ {
+  "a": "space shuttle schedule",
+  "b": "when is the next shuttle launch",
+  "same": true
+ },
+ {
+  "a": "moon base",
+  "b": "can humans build a colony on the moon",
+  "same": true
+ },
+ {
+  "a": "concealed carry for self defense",
+  "b": "carrying a hidden gun to protect yourself",
+  "same": true
+ },
+ {
+  "a": "assault weapon ban",
+  "b": "proposal to outlaw assault rifles",
+  "same": true
+ },
+ {
+  "a": "gays in the military",
+  "b": "should homosexuals be allowed to serve in the army",
+  "same": true
+ },
+ {
+  "a": "upgrade 486 cpu",
+  "b": "how to replace a 486 processor with a faster one",
+  "same": true
+ },
+ {
+  "a": "truetype font problem",
+  "b": "truetype fonts not working",
+  "same": true
+ },
+ {
+  "a": "jpeg viewer",
+  "b": "program to view jpeg images",
+  "same": true
+ },
+ {
+  "a": "how to clean a bike chain",
+  "b": "motorcycle chain maintenance",
+  "same": true
+ },
+ {
+  "a": "most reliable sedan",
+  "b": "which family car breaks down the least",
+  "same": true
+ },
+ {
+  "a": "home run record holders",
+  "b": "who hit the most home runs ever",
+  "same": true
+ },
+ {
+  "a": "nhl referees bad calls",
+  "b": "complaints about hockey officiating",
+  "same": true
+ },
+ {
+  "a": "key escrow privacy",
+  "b": "does key escrow threaten privacy",
+  "same": true
+ },
+ {
+  "a": "use an oscilloscope",
+  "b": "how to measure signals with a scope",
+  "same": true
+ },
+ {
+  "a": "chiropractor effective",
+  "b": "do chiropractors actually help",
+  "same": true
+ },
+ {
+  "a": "yeast infection symptoms",
+  "b": "signs of a candida infection",
+  "same": true
+ },
+ {
+  "a": "camera for sale",
+  "b": "i want to sell my camera",
+  "same": true
+ },
+ {
+  "a": "video games for sale",
+  "b": "selling some used video games",
+  "same": true
+ },
+ {
+  "a": "how to pray",
+  "b": "what is the right way to pray",
+  "same": true
+ },
+ {
+  "a": "death penalty and bible",
+  "b": "does the bible support capital punishment",
+  "same": true
+ },
+ {
+  "a": "are mormons christian",
+  "b": "is mormonism a christian religion",
+  "same": true
+ },
+ {
+  "a": "who was david koresh",
+  "b": "tell me about david koresh",
+  "same": true
+ },
+ {
+  "a": "gaza human rights",
+  "b": "human rights abuses in gaza",
+  "same": true
+ },
+ {
+  "a": "unemployment policy",
+  "b": "what should the government do about joblessness",
+  "same": true
+ },
+ {
+  "a": "scsi chain termination",
+  "b": "how to terminate a scsi chain",
+  "same": true
+ },
+ {
+  "a": "xdefaults settings",
+  "b": "how to configure x resources",
+  "same": true
+ },
+ {
+  "a": "how do rockets work",
+  "b": "how much does a rocket launch cost",
+  "same": false
+ },
+ {
+  "a": "best graphics card for gaming",
+  "b": "how to install a graphics card",
+  "same": false
+ },
+ {
+  "a": "treatment for migraine",
+  "b": "what causes migraine",
+  "same": false
+ },
+ {
+  "a": "what is the clipper chip",
+  "b": "who opposes the clipper chip",
+  "same": false
+ },
+ {
+  "a": "how secure is des",
+  "b": "how fast is des",
+  "same": false
+ },
+ {
+  "a": "how to fix squeaking brakes",
+  "b": "how much do new brakes cost",
+  "same": false
+ },
+ {
+  "a": "first motorcycle advice",
+  "b": "motorcycle insurance for a first bike",
+  "same": false
+ },
+ {
+  "a": "who will win the stanley cup",
+  "b": "history of the stanley cup trophy",
+  "same": false
+ },
+ {
+  "a": "does gun control reduce crime",
+  "b": "how to buy a gun legally",
+  "same": false
+ },
+ {
+  "a": "meaning of the resurrection",
+  "b": "date of the resurrection",
+  "same": false
+ },
+ {
+  "a": "what is atheism",
+  "b": "what is agnosticism",
+  "same": false
+ },
+ {
+  "a": "how to convert gif to jpeg",
+  "b": "how to convert jpeg to gif",
+  "same": false
+ },
+ {
+  "a": "windows crashes on startup",
+  "b": "windows crashes when printing",
+  "same": false
+ },
+ {
+  "a": "upgrade mac memory",
+  "b": "upgrade mac hard drive",
+  "same": false
+ },
+ {
+  "a": "ide hard drive setup",
+  "b": "scsi hard drive setup",
+  "same": false
+ },
+ {
+  "a": "selling a used computer",
+  "b": "buying a used computer",
+  "same": false
+ },
+ {
+  "a": "how to reach orbit",
+  "b": "how to return from orbit",
+  "same": false
+ },
+ {
+  "a": "cost of going to mars",
+  "b": "cost of going to the moon",
+  "same": false
+ },
+ {
+  "a": "hubble repair mission",
+  "b": "hubble discoveries",
+  "same": false
+ },
+ {
+  "a": "how does public key encryption work",
+  "b": "how does private key encryption work",
+  "same": false
+ },
+ {
+  "a": "encrypt email with pgp",
+  "b": "is pgp legal to export",
+  "same": false
+ },
+ {
+  "a": "engine burning oil",
+  "b": "how often to change engine oil",
+  "same": false
+ },
+ {
+  "a": "manual transmission problems",
+  "b": "automatic transmission problems",
+  "same": false
+ },
+ {
+  "a": "what helmet to buy",
+  "b": "are helmet laws a good idea",
+  "same": false
+ },
+ {
+  "a": "how to countersteer",
+  "b": "how to brake safely on a motorcycle",
+  "same": false
+ },
+ {
+  "a": "best pitcher this year",
+  "b": "best hitter this year",
+  "same": false
+ },
+ {
+  "a": "designated hitter rule",
+  "b": "infield fly rule",
+  "same": false
+ },
+ {
+  "a": "best goalie in the nhl",
+  "b": "best defenseman in the nhl",
+  "same": false
+ },
+ {
+  "a": "symptoms of kidney stones",
+  "b": "diet to prevent kidney stones",
+  "same": false
+ },
+ {
+  "a": "is msg harmful",
+  "b": "which foods contain msg",
+  "same": false
+ },
+ {
+  "a": "build a power supply",
+  "b": "repair a power supply",
+  "same": false
+ },
+ {
+  "a": "resistor for led",
+  "b": "capacitor for led",
+  "same": false
+ },
+ {
+  "a": "how to solder",
+  "b": "how to desolder a chip",
+  "same": false
+ },
+ {
+  "a": "second amendment meaning",
+  "b": "first amendment meaning",
+  "same": false
+ },
+ {
+  "a": "what happened at waco",
+  "b": "what happened at ruby ridge",
+  "same": false
+ },
+ {
+  "a": "israel palestine history",
+  "b": "israel lebanon war",
+  "same": false
+ },
+ {
+  "a": "armenian genocide",
+  "b": "jewish holocaust",
+  "same": false
+ },
+ {
+  "a": "national health care plan",
+  "b": "private health insurance plans",
+  "same": false
+ },
+ {
+  "a": "raise taxes to cut deficit",
+  "b": "cut spending to cut deficit",
+  "same": false
+ },
+ {
+  "a": "legalize drugs",
+  "b": "drug testing at work",
+  "same": false
+ },
+ {
+  "a": "what is the trinity",
+  "b": "what is the eucharist",
+  "same": false
+ },
+ {
+  "a": "bible on baptism",
+  "b": "bible on marriage",
+  "same": false
+ },
+ {
+  "a": "saved by faith",
+  "b": "saved by good works",
+  "same": false
+ },
+ {
+  "a": "morality without god",
+  "b": "science without god",
+  "same": false
+ },
+ {
+  "a": "proof that god exists",
+  "b": "proof that god does not exist",
+  "same": false
+ },
+ {
+  "a": "ray tracing software",
+  "b": "image scanning software",
+  "same": false
+ },
+ {
+  "a": "x11 connection refused",
+  "b": "x11 fonts look wrong",
+  "same": false
+ },
+ {
+  "a": "motif widget tutorial",
+  "b": "athena widget tutorial",
+  "same": false
+ },
+ {
+  "a": "install printer driver",
+  "b": "install sound card driver",
+  "same": false
+ },
+ {
+  "a": "powerbook battery",
+  "b": "powerbook screen",
+  "same": false
+ },
+ {
+  "a": "space shuttle launch",
+  "b": "space shuttle landing",
+  "same": false
+ },
+ {
+  "a": "moon base",
+  "b": "space station",
+  "same": false
+ },
+ {
+  "a": "concealed carry permit",
+  "b": "hunting license",
+  "same": false
+ },
+ {
+  "a": "assault weapon ban",
+  "b": "handgun waiting period",
+  "same": false
+ },
+ {
+  "a": "gays in the military",
+  "b": "women in the military",
+  "same": false
+ },
+ {
+  "a": "upgrade 486 cpu",
+  "b": "overheating 486 cpu",
+  "same": false
+ },
+ {
+  "a": "truetype font problem",
+  "b": "postscript font problem",
+  "same": false
+ },
+ {
+  "a": "jpeg viewer",
+  "b": "mpeg player",
+  "same": false
+ },
+ {
+  "a": "clean motorcycle chain",
+  "b": "replace motorcycle tires",
+  "same": false
+ },
+ {
+  "a": "most reliable sedan",
+  "b": "fastest sports car",
+  "same": false
+ },
+ {
+  "a": "home run record",
+  "b": "strikeout record",
+  "same": false
+ },
+ {
+  "a": "nhl playoff schedule",
+  "b": "nhl draft picks",
+  "same": false
+ },
+ {
+  "a": "key escrow",
+  "b": "digital signature",
+  "same": false
+ },
+ {
+  "a": "use an oscilloscope",
+  "b": "use a multimeter",
+  "same": false
+ },
+ {
+  "a": "chiropractor effective",
+  "b": "acupuncture effective",
+  "same": false
+ },
+ {
+  "a": "yeast infection symptoms",
+  "b": "sinus infection symptoms",
+  "same": false
+ },
+ {
+  "a": "camera for sale",
+  "b": "camera repair",
+  "same": false
+ },
+ {
+  "a": "video games for sale",
+  "b": "video game cheats",
+  "same": false
+ },
+ {
+  "a": "how to pray",
+  "b": "how to fast",
+  "same": false
+ },
+ {
+  "a": "death penalty and bible",
+  "b": "abortion and bible",
+  "same": false
+ },
+ {
+  "a": "are mormons christian",
+  "b": "are catholics christian",
+  "same": false
+ },
+ {
+  "a": "who was david koresh",
+  "b": "who was jim jones",
+  "same": false
+ },
+ {
+  "a": "gaza human rights",
+  "b": "bosnia human rights",
+  "same": false
+ },
+ {
+  "a": "unemployment policy",
+  "b": "immigration policy",
+  "same": false
+ },
+ {
+  "a": "scsi chain termination",
+  "b": "scsi id conflicts",
+  "same": false
+ },
+ {
+  "a": "xdefaults settings",
+  "b": "xinitrc settings",
+  "same": false
+ }
+]

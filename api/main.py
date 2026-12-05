@@ -5,11 +5,14 @@ torch.set_num_threads(1)
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
+import secrets
+import threading
 from typing import Optional
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from src import config, data_check
 from src.semantic_cache import SemanticCache
 from src.embedding_model import EmbeddingModel
 from src.vector_store import VectorStore
@@ -48,6 +51,14 @@ vector_store = VectorStore()
 
 cluster_model = ClusterPredictor()
 
+# Stop at startup, with a clear message, if the data files do not belong together
+data_check.verify(
+    documents=len(vector_store.df),
+    index_size=vector_store.index.ntotal,
+    index_dim=vector_store.index.d,
+    gmm_dim=cluster_model.dimension,
+)
+
 
 class QueryRequest(BaseModel):
 
@@ -62,6 +73,7 @@ class QueryRequest(BaseModel):
 
 hit_count = 0
 miss_count = 0
+counter_lock = threading.Lock()
 
 
 @app.post("/query")
@@ -82,7 +94,8 @@ def query_api(request: QueryRequest):
 
     if cache_result["cache_hit"]:
 
-        hit_count += 1
+        with counter_lock:
+            hit_count += 1
 
         return {
             "query": query,
@@ -110,7 +123,8 @@ def query_api(request: QueryRequest):
 
     cache.add_to_cache(query, query_embedding, result_text, results_list, cluster_id)
 
-    miss_count += 1
+    with counter_lock:
+        miss_count += 1
 
     return {
         "query": query,
@@ -125,33 +139,52 @@ def query_api(request: QueryRequest):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    # Startup fails if anything is missing, so a reply means everything loaded
+    return {
+        "status": "ok",
+        "model": config.MODEL_NAME,
+        "documents": vector_store.index.ntotal,
+        "clusters": cluster_model.n_clusters,
+    }
 
 
 @app.get("/cache/stats")
 def cache_stats():
 
-    total = hit_count + miss_count
+    with counter_lock:
+        hits, misses = hit_count, miss_count
 
-    hit_rate = hit_count / total if total > 0 else 0
+    total = hits + misses
+
+    hit_rate = hits / total if total > 0 else 0
 
     return {
         "total_entries": cache.stats()["total_entries"],
-        "hit_count": hit_count,
-        "miss_count": miss_count,
+        "hit_count": hits,
+        "miss_count": misses,
         "hit_rate": hit_rate
     }
 
 
 @app.delete("/cache")
-def clear_cache():
+def clear_cache(x_admin_token: Optional[str] = Header(default=None)):
+    """Admin only: send the ADMIN_TOKEN environment value in the X-Admin-Token header."""
 
     global hit_count, miss_count
 
+    expected = os.environ.get("ADMIN_TOKEN")
+
+    if not expected:
+        raise HTTPException(status_code=403, detail="Cache clearing is disabled on this server")
+
+    if not x_admin_token or not secrets.compare_digest(x_admin_token.encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="Wrong or missing admin token")
+
     cache.clear()
 
-    hit_count = 0
-    miss_count = 0
+    with counter_lock:
+        hit_count = 0
+        miss_count = 0
 
     return {"message": "cache cleared"}
 
@@ -160,16 +193,14 @@ def clear_cache():
 def get_document(doc_id: int):
     """Retrieve the full text of a single document by its doc_id."""
 
-    matches = vector_store.df[vector_store.df["doc_id"] == doc_id]
+    doc = vector_store.get(doc_id)
 
-    if matches.empty:
+    if doc is None:
         raise HTTPException(status_code=404, detail=f"Document {doc_id} not found")
 
-    doc = matches.iloc[0]
-
     return {
-        "doc_id": int(doc["doc_id"]),
-        "category": str(doc["category"]),
-        "clean_text": str(doc["clean_text"]),
-        "dominant_cluster": int(doc["dominant_cluster"])
+        "doc_id": doc["doc_id"],
+        "category": doc["category"],
+        "clean_text": doc["text"],
+        "dominant_cluster": doc["dominant_cluster"]
     }

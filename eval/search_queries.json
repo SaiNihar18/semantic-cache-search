@@ -1,0 +1,402 @@
+[
+ {
+  "query": "what is the atheist position on the existence of god",
+  "category": "alt.atheism"
+ },
+ {
+  "query": "can morality exist without religion",
+  "category": "alt.atheism"
+ },
+ {
+  "query": "arguments against believing in a deity",
+  "category": "alt.atheism"
+ },
+ {
+  "query": "difference between strong and weak atheism",
+  "category": "alt.atheism"
+ },
+ {
+  "query": "is atheism itself a kind of faith",
+  "category": "alt.atheism"
+ },
+ {
+  "query": "how to convert between image file formats",
+  "category": "comp.graphics"
+ },
+ {
+  "query": "software for 3d rendering and ray tracing",
+  "category": "comp.graphics"
+ },
+ {
+  "query": "algorithm for drawing a polygon on screen",
+  "category": "comp.graphics"
+ },
+ {
+  "query": "where to find a gif or jpeg viewer",
+  "category": "comp.graphics"
+ },
+ {
+  "query": "computing the normal of a surface for shading",
+  "category": "comp.graphics"
+ },
+ {
+  "query": "windows crashes with a general protection fault",
+  "category": "comp.os.ms-windows.misc"
+ },
+ {
+  "query": "how to install a printer driver in windows",
+  "category": "comp.os.ms-windows.misc"
+ },
+ {
+  "query": "managing memory settings for windows applications",
+  "category": "comp.os.ms-windows.misc"
+ },
+ {
+  "query": "problems with truetype fonts in windows",
+  "category": "comp.os.ms-windows.misc"
+ },
+ {
+  "query": "changing program manager icons and groups",
+  "category": "comp.os.ms-windows.misc"
+ },
+ {
+  "query": "difference between ide and scsi hard drives",
+  "category": "comp.sys.ibm.pc.hardware"
+ },
+ {
+  "query": "how to set jumpers on a motherboard",
+  "category": "comp.sys.ibm.pc.hardware"
+ },
+ {
+  "query": "upgrading a 486 processor",
+  "category": "comp.sys.ibm.pc.hardware"
+ },
+ {
+  "query": "isa versus vesa local bus cards",
+  "category": "comp.sys.ibm.pc.hardware"
+ },
+ {
+  "query": "pc will not recognise the second floppy drive",
+  "category": "comp.sys.ibm.pc.hardware"
+ },
+ {
+  "query": "upgrading memory in a macintosh",
+  "category": "comp.sys.mac.hardware"
+ },
+ {
+  "query": "which monitor works with a mac quadra",
+  "category": "comp.sys.mac.hardware"
+ },
+ {
+  "query": "powerbook battery problems",
+  "category": "comp.sys.mac.hardware"
+ },
+ {
+  "query": "connecting an external scsi device to a mac",
+  "category": "comp.sys.mac.hardware"
+ },
+ {
+  "query": "is there an accelerator for the mac lc",
+  "category": "comp.sys.mac.hardware"
+ },
+ {
+  "query": "how to write a motif widget",
+  "category": "comp.windows.x"
+ },
+ {
+  "query": "x server display connection refused",
+  "category": "comp.windows.x"
+ },
+ {
+  "query": "setting resources in xdefaults file",
+  "category": "comp.windows.x"
+ },
+ {
+  "query": "drawing in an x11 window with xlib",
+  "category": "comp.windows.x"
+ },
+ {
+  "query": "compiling x applications and missing libraries",
+  "category": "comp.windows.x"
+ },
+ {
+  "query": "selling used computer equipment with shipping included",
+  "category": "misc.forsale"
+ },
+ {
+  "query": "car stereo for sale best offer",
+  "category": "misc.forsale"
+ },
+ {
+  "query": "comic books for sale",
+  "category": "misc.forsale"
+ },
+ {
+  "query": "looking to sell a camera and lenses",
+  "category": "misc.forsale"
+ },
+ {
+  "query": "video games for sale cheap",
+  "category": "misc.forsale"
+ },
+ {
+  "query": "how to fix car brakes that squeal",
+  "category": "rec.autos"
+ },
+ {
+  "query": "which sedan is most reliable",
+  "category": "rec.autos"
+ },
+ {
+  "query": "manual versus automatic transmission",
+  "category": "rec.autos"
+ },
+ {
+  "query": "engine burning oil what is wrong",
+  "category": "rec.autos"
+ },
+ {
+  "query": "are dealer extended warranties worth it",
+  "category": "rec.autos"
+ },
+ {
+  "query": "advice for a first motorcycle",
+  "category": "rec.motorcycles"
+ },
+ {
+  "query": "what helmet should a rider wear",
+  "category": "rec.motorcycles"
+ },
+ {
+  "query": "how to counter steer on a bike",
+  "category": "rec.motorcycles"
+ },
+ {
+  "query": "dog chasing me while riding",
+  "category": "rec.motorcycles"
+ },
+ {
+  "query": "cleaning and adjusting a motorcycle chain",
+  "category": "rec.motorcycles"
+ },
+ {
+  "query": "who is the best pitcher this season",
+  "category": "rec.sport.baseball"
+ },
+ {
+  "query": "how is batting average different from on base percentage",
+  "category": "rec.sport.baseball"
+ },
+ {
+  "query": "yankees chances of winning the division",
+  "category": "rec.sport.baseball"
+ },
+ {
+  "query": "should the designated hitter rule be abolished",
+  "category": "rec.sport.baseball"
+ },
+ {
+  "query": "greatest home run hitters of all time",
+  "category": "rec.sport.baseball"
+ },
+ {
+  "query": "nhl playoff predictions",
+  "category": "rec.sport.hockey"
+ },
+ {
+  "query": "who will win the stanley cup",
+  "category": "rec.sport.hockey"
+ },
+ {
+  "query": "penalty calls by referees in hockey",
+  "category": "rec.sport.hockey"
+ },
+ {
+  "query": "best goaltender in the league",
+  "category": "rec.sport.hockey"
+ },
+ {
+  "query": "european players joining the nhl",
+  "category": "rec.sport.hockey"
+ },
+ {
+  "query": "what is the clipper chip",
+  "category": "sci.crypt"
+ },
+ {
+  "query": "how secure is des encryption",
+  "category": "sci.crypt"
+ },
+ {
+  "query": "using pgp to encrypt email",
+  "category": "sci.crypt"
+ },
+ {
+  "query": "government key escrow and privacy",
+  "category": "sci.crypt"
+ },
+ {
+  "query": "how does public key cryptography work",
+  "category": "sci.crypt"
+ },
+ {
+  "query": "how to build a simple power supply circuit",
+  "category": "sci.electronics"
+ },
+ {
+  "query": "measuring voltage with an oscilloscope",
+  "category": "sci.electronics"
+ },
+ {
+  "query": "which resistor should i use with an led",
+  "category": "sci.electronics"
+ },
+ {
+  "query": "radar detector circuit operation",
+  "category": "sci.electronics"
+ },
+ {
+  "query": "soldering tips for printed circuit boards",
+  "category": "sci.electronics"
+ },
+ {
+  "query": "treatment for migraine headaches",
+  "category": "sci.med"
+ },
+ {
+  "query": "does msg cause health problems",
+  "category": "sci.med"
+ },
+ {
+  "query": "symptoms of a yeast infection",
+  "category": "sci.med"
+ },
+ {
+  "query": "diet for kidney stones",
+  "category": "sci.med"
+ },
+ {
+  "query": "is chiropractic care effective",
+  "category": "sci.med"
+ },
+ {
+  "query": "how do rockets reach orbit",
+  "category": "sci.space"
+ },
+ {
+  "query": "cost of a manned mission to mars",
+  "category": "sci.space"
+ },
+ {
+  "query": "hubble telescope repair mission",
+  "category": "sci.space"
+ },
+ {
+  "query": "space shuttle launch schedule",
+  "category": "sci.space"
+ },
+ {
+  "query": "could we build a base on the moon",
+  "category": "sci.space"
+ },
+ {
+  "query": "meaning of the resurrection for christians",
+  "category": "soc.religion.christian"
+ },
+ {
+  "query": "what does the bible say about baptism",
+  "category": "soc.religion.christian"
+ },
+ {
+  "query": "can christians be saved by faith alone",
+  "category": "soc.religion.christian"
+ },
+ {
+  "query": "understanding the doctrine of the trinity",
+  "category": "soc.religion.christian"
+ },
+ {
+  "query": "how should a christian pray",
+  "category": "soc.religion.christian"
+ },
+ {
+  "query": "does gun control reduce crime",
+  "category": "talk.politics.guns"
+ },
+ {
+  "query": "second amendment right to bear arms",
+  "category": "talk.politics.guns"
+ },
+ {
+  "query": "what happened at the waco compound",
+  "category": "talk.politics.guns"
+ },
+ {
+  "query": "carrying a concealed weapon for self defense",
+  "category": "talk.politics.guns"
+ },
+ {
+  "query": "proposed ban on assault weapons",
+  "category": "talk.politics.guns"
+ },
+ {
+  "query": "history of the israeli palestinian conflict",
+  "category": "talk.politics.mideast"
+ },
+ {
+  "query": "armenian genocide and turkey",
+  "category": "talk.politics.mideast"
+ },
+ {
+  "query": "peace talks between israel and arab states",
+  "category": "talk.politics.mideast"
+ },
+ {
+  "query": "israeli occupation of southern lebanon",
+  "category": "talk.politics.mideast"
+ },
+ {
+  "query": "human rights in the gaza strip",
+  "category": "talk.politics.mideast"
+ },
+ {
+  "query": "should taxes be raised to cut the deficit",
+  "category": "talk.politics.misc"
+ },
+ {
+  "query": "national health care proposal debate",
+  "category": "talk.politics.misc"
+ },
+ {
+  "query": "legalizing drugs and personal freedom",
+  "category": "talk.politics.misc"
+ },
+ {
+  "query": "gays serving in the military",
+  "category": "talk.politics.misc"
+ },
+ {
+  "query": "unemployment and government economic policy",
+  "category": "talk.politics.misc"
+ },
+ {
+  "query": "interpretation of the adam and eve story",
+  "category": "talk.religion.misc"
+ },
+ {
+  "query": "what is the nature of objective morality in religion",
+  "category": "talk.religion.misc"
+ },
+ {
+  "query": "debate about the death penalty and the bible",
+  "category": "talk.religion.misc"
+ },
+ {
+  "query": "are mormons considered christians",
+  "category": "talk.religion.misc"
+ },
+ {
+  "query": "claims made by cult leader david koresh",
+  "category": "talk.religion.misc"
+ }
+]

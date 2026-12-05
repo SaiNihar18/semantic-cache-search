@@ -1,0 +1,86 @@
+"""API behaviour with small fake components (no model or data needed)."""
+import importlib
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+DOC = {"doc_id": 7, "category": "sci.space", "text": "rocket text", "dominant_cluster": 2}
+
+
+class FakeModel:
+    def embed(self, text):
+        return np.array([[1.0, 0.0]], dtype="float32")
+
+
+class FakeStore:
+    df = [DOC]
+    index = SimpleNamespace(ntotal=1, d=2)
+
+    def search(self, embedding):
+        return [{**DOC, "similarity_score": 0.9}]
+
+    def get(self, doc_id):
+        return DOC if doc_id == 7 else None
+
+
+class FakeClusters:
+    dimension = 2
+    n_clusters = 3
+
+    def predict_cluster(self, embedding):
+        return 2
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setattr("src.embedding_model.EmbeddingModel", FakeModel)
+    monkeypatch.setattr("src.vector_store.VectorStore", FakeStore)
+    monkeypatch.setattr("src.clustering.ClusterPredictor", FakeClusters)
+    monkeypatch.setattr("src.data_check.verify", lambda **kwargs: None)
+    monkeypatch.delenv("ADMIN_TOKEN", raising=False)
+    sys.modules.pop("api.main", None)
+    yield TestClient(importlib.import_module("api.main").app)
+    sys.modules.pop("api.main", None)
+
+
+def test_miss_then_hit(client):
+    assert client.post("/query", json={"query": "rockets"}).json()["cache_hit"] is False
+    assert client.post("/query", json={"query": "rockets"}).json()["cache_hit"] is True
+    stats = client.get("/cache/stats").json()
+    assert (stats["hit_count"], stats["miss_count"]) == (1, 1)
+
+
+def test_bad_input_and_unknown_document(client):
+    assert client.post("/query", json={"query": "   "}).status_code == 422
+    assert client.get("/document/7").json()["clean_text"] == "rocket text"
+    assert client.get("/document/999").status_code == 404
+
+
+def test_health(client):
+    assert client.get("/health").json()["documents"] == 1
+
+
+def test_clearing_is_disabled_without_a_server_token(client):
+    assert client.delete("/cache").status_code == 403
+
+
+def test_clearing_needs_the_right_token(client, monkeypatch):
+    monkeypatch.setenv("ADMIN_TOKEN", "secret")
+    client.post("/query", json={"query": "rockets"})
+    assert client.delete("/cache").status_code == 401
+    assert client.delete("/cache", headers={"X-Admin-Token": "wrong"}).status_code == 401
+    assert client.get("/cache/stats").json()["total_entries"] == 1
+    assert client.delete("/cache", headers={"X-Admin-Token": "secret"}).status_code == 200
+    assert client.get("/cache/stats").json()["total_entries"] == 0
+
+
+def test_counts_stay_correct_with_simultaneous_requests(client):
+    with ThreadPoolExecutor(max_workers=50) as pool:
+        codes = list(pool.map(lambda i: client.post("/query", json={"query": "rockets"}).status_code, range(300)))
+    stats = client.get("/cache/stats").json()
+    assert set(codes) == {200}
+    assert stats["hit_count"] + stats["miss_count"] == 300

@@ -1,16 +1,25 @@
-import numpy as np
+import threading
 from collections import defaultdict
+
+import numpy as np
+
+from src import config
 
 
 class SemanticCache:
 
-    def __init__(self, similarity_threshold=0.85, max_entries=2000):
+    def __init__(self, similarity_threshold=config.SIMILARITY_THRESHOLD,
+                 max_entries=config.CACHE_MAX_ENTRIES):
 
         # We structure the cache as a dictionary of lists grouped by cluster_id.
         # This "cluster-aware caching" restricts the search domain. Instead of 
         # doing an O(N) scan across all cached queries, we only search within the 
         # predicted semantic zone. This keeps lookup latency scaling flat.
         self.cache = defaultdict(list)
+
+        # FastAPI serves requests on several threads, so every read or change of
+        # the dictionary happens while holding this lock.
+        self.lock = threading.Lock()
 
         # The core tunable parameter. This threshold determines the boundary between 
         # different concepts. We use 0.85 as a balanced sweet spot (as values too low
@@ -26,7 +35,9 @@ class SemanticCache:
         # Allow per-query threshold override from the API; fall back to the default
         effective_threshold = threshold if threshold is not None else self.similarity_threshold
 
-        candidates = self.cache.get(cluster_id, [])
+        # Copy the list under the lock, then compare without blocking others
+        with self.lock:
+            candidates = list(self.cache.get(cluster_id, []))
 
         best_match = None
         best_score = -1
@@ -55,20 +66,22 @@ class SemanticCache:
 
     def add_to_cache(self, query, query_embedding, result, results, cluster_id):
 
-        for entry in self.cache.get(cluster_id, []):
-            if entry["query"] == query:
-                return
+        with self.lock:
 
-        entry = {
-            "query": query,
-            "embedding": query_embedding,
-            "result": result,
-            "results": results
-        }
+            for entry in self.cache.get(cluster_id, []):
+                if entry["query"] == query:
+                    return
 
-        self.cache[cluster_id].append(entry)
+            entry = {
+                "query": query,
+                "embedding": query_embedding,
+                "result": result,
+                "results": results
+            }
 
-        self._evict_if_needed()
+            self.cache[cluster_id].append(entry)
+
+            self._evict_if_needed()
 
 
     def _evict_if_needed(self):
@@ -84,7 +97,8 @@ class SemanticCache:
 
     def stats(self):
 
-        total_entries = sum(len(v) for v in self.cache.values())
+        with self.lock:
+            total_entries = sum(len(v) for v in self.cache.values())
 
         return {
             "total_entries": total_entries
@@ -93,4 +107,5 @@ class SemanticCache:
 
     def clear(self):
 
-        self.cache.clear()
+        with self.lock:
+            self.cache.clear()

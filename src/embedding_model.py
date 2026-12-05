@@ -1,16 +1,16 @@
 from sentence_transformers import SentenceTransformer
 import faiss
 
+from src import config
+
 
 class EmbeddingModel:
 
     def __init__(self):
 
-        # Using sentence-transformers/all-MiniLM-L6-v2 here. 
-        # It's a lightweight, 384-dimensional model that's incredibly fast for inference.
-        # Real-time API constraints mean we can't afford massive models like BERT-large,
-        # and MiniLM gives more than enough semantic density for our exact dataset size.
-        self.model = SentenceTransformer("all-MiniLM-L6-v2")
+        # all-MiniLM-L6-v2 is a lightweight 384-dimensional model that is fast on
+        # CPU. Note that it only reads the first 256 tokens of any text.
+        self.model = SentenceTransformer(config.MODEL_NAME)
 
     def embed(self, text):
 

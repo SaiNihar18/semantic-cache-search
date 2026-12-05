@@ -71,16 +71,19 @@ export function Telemetry() {
   const { data: stats, isPending, isError, error, refetch, isFetching } = useStats();
   const ops = useOps();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [adminToken, setAdminToken] = useState("");
 
   async function clearCache() {
     try {
-      await clearCacheApi();
+      await clearCacheApi(adminToken);
       clearOps();
       qc.removeQueries({ queryKey: ["search"] });
       await qc.invalidateQueries({ queryKey: ["stats"] });
       toast.success("Cache cleared");
-    } catch {
-      toast.error("Failed to clear the cache");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to clear the cache");
+    } finally {
+      setAdminToken("");
     }
   }
 
@@ -218,9 +221,20 @@ export function Telemetry() {
               cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <input
+            type="password"
+            value={adminToken}
+            onChange={(e) => setAdminToken(e.target.value)}
+            placeholder="Admin token"
+            aria-label="Admin token"
+            autoComplete="off"
+            className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-brand"
+          />
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={clearCache}>Clear cache</AlertDialogAction>
+            <AlertDialogAction onClick={clearCache} disabled={!adminToken}>
+              Clear cache
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

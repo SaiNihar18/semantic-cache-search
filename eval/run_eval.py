@@ -1,0 +1,144 @@
+"""Measures search quality, cache behaviour, clustering and speed.
+
+Run from the project root:  python eval/run_eval.py --name baseline
+Results are saved to eval/results/<name>.json
+"""
+import argparse
+import ctypes
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import torch
+from sklearn.metrics import normalized_mutual_info_score
+
+from src.clustering import ClusterPredictor
+from src.embedding_model import EmbeddingModel
+from src.vector_store import VectorStore
+
+torch.set_num_threads(1)  # same as the API
+EVAL = ROOT / "eval"
+
+
+def load(name):
+    return json.loads((EVAL / name).read_text(encoding="utf-8"))
+
+
+def memory_mb():
+    """Working-set size of this process (Windows or Linux)."""
+    if sys.platform == "win32":
+        from ctypes import wintypes
+
+        class Counters(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD)] + [
+                (n, ctypes.c_size_t) for n in ("peak", "working", "a", "b", "c", "d", "e", "f")]
+
+        c = Counters()
+        c.cb = ctypes.sizeof(c)
+        kernel, psapi = ctypes.windll.kernel32, ctypes.windll.psapi
+        kernel.GetCurrentProcess.restype = wintypes.HANDLE
+        psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
+        psapi.GetProcessMemoryInfo(kernel.GetCurrentProcess(), ctypes.byref(c), c.cb)
+        return round(c.working / 1024 / 1024)
+    import resource
+    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
+
+
+def percentiles(values):
+    return {"p50_ms": round(float(np.percentile(values, 50)) * 1000, 2),
+            "p95_ms": round(float(np.percentile(values, 95)) * 1000, 2)}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--name", required=True)
+    name = parser.parse_args().name
+
+    model, store, clusters = EmbeddingModel(), VectorStore(), ClusterPredictor()
+    report = {"memory_after_load_mb": memory_mb()}
+    timings = {"embed": [], "cluster": [], "faiss_and_text": []}
+
+    def timed(key, fn, *args):
+        start = time.perf_counter()
+        out = fn(*args)
+        timings[key].append(time.perf_counter() - start)
+        return out
+
+    # 1. Category precision@5 and MRR on natural questions
+    precision, mrr = [], []
+    for item in load("search_queries.json"):
+        emb = timed("embed", model.embed, item["query"])
+        timed("cluster", clusters.predict_cluster, emb)
+        found = [r["category"] == item["category"] for r in timed("faiss_and_text", store.search, emb)]
+        precision.append(sum(found) / len(found))
+        mrr.append(next((1 / (i + 1) for i, ok in enumerate(found) if ok), 0.0))
+    report["search"] = {"queries": len(precision), "category_precision_at_5": round(float(np.mean(precision)), 4),
+                        "category_mrr": round(float(np.mean(mrr)), 4)}
+
+    # 2. Deep-text recall@5 (identical cross-posted copies count as correct)
+    text_by_id = dict(zip(store.df.doc_id, store.df.clean_text.astype(str)))
+    hits = []
+    deep = load("deep_text.json")
+    for item in deep:
+        target = text_by_id[item["doc_id"]]
+        results = store.search(model.embed(item["query"]))
+        hits.append(any(r["doc_id"] == item["doc_id"] or r["text"] == target for r in results))
+    report["deep_text"] = {"queries": len(hits), "recall_at_5": round(float(np.mean(hits)), 4)}
+
+    # 3. Cache pairs: hit rates per threshold, with and without the same-cluster rule
+    rows = []
+    for pair in load("cache_pairs.json"):
+        a, b = model.embed(pair["a"]), model.embed(pair["b"])
+        rows.append((pair["same"], float(a[0] @ b[0]),
+                     clusters.predict_cluster(a) == clusters.predict_cluster(b)))
+    same = [r for r in rows if r[0]]
+    diff = [r for r in rows if not r[0]]
+    table = []
+    for t in (0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 0.98):
+        table.append({
+            "threshold": t,
+            "correct_hit_rate": round(float(np.mean([s >= t and c for _, s, c in same])), 3),
+            "wrong_hit_rate": round(float(np.mean([s >= t and c for _, s, c in diff])), 3),
+            "correct_hit_rate_ignoring_clusters": round(float(np.mean([s >= t for _, s, _ in same])), 3),
+            "wrong_hit_rate_ignoring_clusters": round(float(np.mean([s >= t for _, s, _ in diff])), 3),
+        })
+    report["cache"] = {"same_pairs": len(same), "different_pairs": len(diff),
+                       "same_pairs_in_different_clusters": round(float(np.mean([not c for _, _, c in same])), 3),
+                       "thresholds": table}
+
+    # 4. Clustering
+    probs = np.load(ROOT / "data/embeddings/cluster_probabilities.npy")
+    ordered = np.sort(probs, axis=1)
+    report["clustering"] = {
+        "mean_top_probability": round(float(ordered[:, -1].mean()), 4),
+        "share_top_above_0_99": round(float((ordered[:, -1] > 0.99).mean()), 4),
+        "share_second_cluster_0_20_or_more": round(float((ordered[:, -2] >= 0.20).mean()), 4),
+        "nmi_vs_topic_folders": round(float(normalized_mutual_info_score(
+            store.df.category, store.df.dominant_cluster)), 4),
+    }
+
+    # 5. Share of posts longer than the model reads
+    tokenizer, limit = model.model.tokenizer, model.model.max_seq_length
+    texts = store.df.clean_text.astype(str).tolist()
+    lengths = [len(ids) for i in range(0, len(texts), 1000)
+               for ids in tokenizer(texts[i:i + 1000], verbose=False)["input_ids"]]
+    report["truncation"] = {"model_token_limit": limit, "posts": len(lengths),
+                            "share_posts_cut": round(float(np.mean([n > limit for n in lengths])), 4),
+                            "share_all_tokens_ignored": round(
+                                sum(max(0, n - limit) for n in lengths) / sum(lengths), 4)}
+
+    report["speed"] = {k: percentiles(v) for k, v in timings.items()}
+
+    out = EVAL / "results" / f"{name}.json"
+    out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

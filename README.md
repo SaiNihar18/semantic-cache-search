@@ -22,7 +22,7 @@ Traditional keyword search fails when queries use different words to express the
 - **Understanding context**: Converts text into 384-dimensional semantic vectors that capture meaning, not just words
 - **Smart clustering**: Groups similar documents using probabilistic models (GMM), allowing documents to belong to multiple topics
 - **Intelligent caching**: Remembers previous queries and recognizes paraphrased versions, dramatically reducing computation time
-- **Fast retrieval**: Uses FAISS for sub-millisecond vector similarity searches across 20,000 documents
+- **Fast retrieval**: Uses FAISS for millisecond vector similarity searches across about 20,000 documents
 
 **Example:** Both *"How do rockets work?"* and *"How does a rocket work?"* retrieve the same cached result because their similarity (about 0.93) is above the 0.85 threshold.
 
@@ -77,7 +77,9 @@ A collection of approximately 20,000 newsgroup documents spanning 20 different t
 | `sci.space`, `sci.med` | Science |
 | `talk.politics.guns`, `talk.religion.misc` | Discussions |
 
-The dataset was cleaned to remove headers, signatures, and quoted text, leaving only the core message content for semantic analysis.
+Cleaning removes headers, lines quoted with `>`, email addresses, numbers and punctuation. Signatures are not removed. 19,955 documents remain.
+
+**Known limit:** the embedding model reads only the first 256 tokens of a document. About 19% of documents are longer, and 43% of all tokens in the corpus are never read.
 
 ---
 
@@ -101,7 +103,8 @@ Local in-memory search eliminates network latency. For a 20K document corpus, FA
 
 ### 3. **Fuzzy Clustering** (`src/clustering.py`)
 - Gaussian Mixture Model with 20 components
-- Provides probabilistic cluster assignments (e.g., 70% sports, 30% recreation)
+- Provides a probability for every cluster (in practice about 90% of documents are over 99% in one cluster)
+- Stored as plain arrays in `data/embeddings/gmm_params.npz`
 - Trained on document embeddings to discover natural topic groupings
 
 **Why GMM over K-Means?**  
@@ -113,13 +116,14 @@ The most innovative component. Instead of caching exact string matches, it:
 - Organizes cache entries by cluster ID (reduces search space)
 - Compares new queries against cached query embeddings
 - Returns cached results when cosine similarity exceeds 0.85
-- Prevents duplicate entries and manages memory efficiently
+- Skips duplicate entries, keeps at most 2,000, and is safe with simultaneous requests
+- Every query is still embedded; a hit saves the document search
 
 **Cache Structure:**
 ```python
 {
-  cluster_0: [(query_vector_1, result_1, query_text_1), ...],
-  cluster_1: [(query_vector_2, result_2, query_text_2), ...],
+  cluster_0: [{"query": ..., "embedding": ..., "result": ..., "results": [...]}, ...],
+  cluster_1: [...],
   ...
 }
 ```
@@ -138,31 +142,29 @@ Both queries mean the same thing, but a standard cache treats them as different.
 ### Our Solution
 Compare the **semantic similarity** of query embeddings:
 ```python
-similarity = cosine(embed("what is python"), embed("explain python language"))
-# similarity = 0.89 → Cache HIT!
+similarity = cosine(embed("How do rockets work?"), embed("How does a rocket work?"))
+# similarity = 0.93 → Cache HIT!
 ```
 
-### Threshold Tuning
+### Measured Behaviour
 
-| Threshold | Behavior | Use Case |
-|-----------|----------|----------|
-| **0.70** | Very loose matching, high hit rate | Acceptable when approximate answers are fine |
-| **0.85** | ⭐ **Recommended** — Balances precision and recall | General production use |
-| **0.95** | Strict matching, low hit rate | When exact semantic equivalence is critical |
+Measured on 76 pairs of reworded questions and 76 pairs of related but different questions (`eval/cache_pairs.json`, hand-written, so treat as indicative):
 
-### Performance Impact
+| Threshold | Reworded questions that hit | Different questions that wrongly hit |
+|-----------|-----------------------------|--------------------------------------|
+| 0.70 | 65% | 18% |
+| 0.80 | 43% | 11% |
+| **0.85** (default) | **26%** | **5%** |
+| 0.90 | 12% | 3% |
 
-With a 0.85 threshold on typical usage:
-- **Cache Hit Rate**: 35-45%
-- **Latency Reduction**: ~80% (embedding + FAISS → cached lookup)
-- **Computation Savings**: Avoids re-encoding and searching for 4 out of 10 queries
+Run `python eval/run_eval.py --name <label>` to measure search, cache, clustering and speed. Results are saved in `eval/results/`.
 
 ---
 
 ## 📦 Installation
 
 ### Prerequisites
-- Python 3.10 or higher
+- Python 3.12 (the version used in Docker)
 - 4GB RAM minimum
 - pip package manager
 
@@ -183,6 +185,10 @@ source .venv/bin/activate
 
 # Install dependencies
 pip install -r requirements.txt
+
+# To run the tests as well
+pip install -r requirements-dev.txt
+python -m pytest tests
 ```
 
 ### Docker Setup (Recommended)
@@ -205,13 +211,17 @@ The Docker image includes all pre-computed models and data, ensuring consistent 
 uvicorn api.main:app --host 0.0.0.0 --port 8000
 ```
 
+To allow clearing the cache, set an `ADMIN_TOKEN` environment variable before starting. Without it, clearing is disabled.
+
+After rebuilding any data file, run `python -m pipeline.write_manifest` (and `python -m pipeline.export_gmm --fit` first if the embeddings changed). The server refuses to start if the files do not match.
+
 The API will be available at:
 - **Swagger UI**: [http://localhost:8000/docs](http://localhost:8000/docs)
 - **Base URL**: [http://localhost:8000](http://localhost:8000)
 
 ### Health Check
 ```bash
-curl http://localhost:8000/docs
+curl http://localhost:8000/health
 ```
 
 ---
@@ -236,7 +246,10 @@ Performs a semantic search with intelligent caching.
   "cache_hit": false,
   "matched_query": null,
   "similarity_score": null,
-  "result": "Neural networks learn through backpropagation...",
+  "result": "first 500 characters of the best match...",
+  "results": [
+    {"doc_id": 123, "category": "sci.electronics", "text": "...", "similarity_score": 0.51, "dominant_cluster": 12}
+  ],
   "dominant_cluster": 12
 }
 ```
@@ -249,7 +262,8 @@ Performs a semantic search with intelligent caching.
 | `cache_hit` | boolean | Whether result came from cache |
 | `matched_query` | string | The cached query that matched (if cache hit) |
 | `similarity_score` | float | Cosine similarity to matched query (0.0–1.0) |
-| `result` | string | The retrieved document text |
+| `result` | string | First 500 characters of the best match |
+| `results` | array | Top 5 documents, each cut to 500 characters |
 | `dominant_cluster` | integer | Predicted topic cluster (0–19) |
 
 ---
@@ -272,7 +286,7 @@ Returns real-time cache performance statistics.
 
 ### `DELETE /cache` — Clear Cache
 
-Flushes all cached entries and resets statistics.
+Flushes all cached entries and resets statistics. Needs the `X-Admin-Token` header to match the server's `ADMIN_TOKEN`.
 
 **Response:**
 ```json
@@ -280,6 +294,16 @@ Flushes all cached entries and resets statistics.
   "message": "cache cleared"
 }
 ```
+
+---
+
+### `GET /document/{doc_id}` — One Document
+
+Returns the full cleaned text of a document.
+
+### `GET /health` — Status
+
+Returns the model name, document count and cluster count.
 
 ---
 
@@ -301,7 +325,7 @@ curl -X POST "http://localhost:8000/query" \
 curl "http://localhost:8000/cache/stats"
 
 # Clear the cache
-curl -X DELETE "http://localhost:8000/cache"
+curl -X DELETE "http://localhost:8000/cache" -H "X-Admin-Token: $ADMIN_TOKEN"
 ```
 
 ### Using Python
@@ -343,32 +367,19 @@ console.log(`Result: ${data.result}`);
 ## 🗂️ Project Structure
 ```
 Semantic_Cache/
-│
-├── api/
-│   └── main.py                      # FastAPI application & routes
-│
-├── src/
-│   ├── semantic_cache.py            # Cluster-aware cache implementation
-│   ├── embedding_model.py           # SentenceTransformer wrapper
-│   ├── vector_store.py              # FAISS vector database
-│   └── clustering.py                # GMM cluster predictor
-│
-├── notebooks/
-│   ├── 01_data_preparation.ipynb    # Dataset cleaning pipeline
-│   ├── 02_embeddings_vector_db.ipynb # Embedding generation & FAISS indexing
-│   └── 03_fuzzy_clustering.ipynb    # GMM training & cluster analysis
-│
+├── api/main.py              # FastAPI application and routes
+├── src/                     # Cache, embedding model, vector store, GMM, settings, data checks
+├── pipeline/                # Export the GMM, write the data manifest
+├── eval/                    # Test sets and measurement script
+├── tests/                   # Automated tests
+├── notebooks/               # 01 cleaning, 02 embeddings and index, 03 clustering
+├── frontend/                # React website
 ├── data/
-│   ├── processed/
-│   │   └── newsgroups_clustered.csv # Cleaned documents with cluster labels
-│   └── embeddings/
-│       ├── document_embeddings.npy  # Pre-computed document vectors
-│       ├── faiss_index.bin          # FAISS index file
-│       └── gmm_model.pkl            # Trained clustering model
-│
-├── Dockerfile                        # Container configuration
-├── requirements.txt                  # Python dependencies
-└── README.md                         # This file
+│   ├── processed/           # Cleaned documents with cluster labels
+│   ├── embeddings/          # Vectors, FAISS index, GMM parameters
+│   └── manifest.json        # Records which data files belong together
+├── Dockerfile
+└── requirements.txt
 ```
 
 ---

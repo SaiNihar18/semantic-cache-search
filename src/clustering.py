@@ -1,42 +1,58 @@
 import numpy as np
-import pickle
-from sklearn.mixture import GaussianMixture
-import os
+
+from src import config
+from src.data_check import require_files
 
 
 class ClusterPredictor:
+    """Applies a pre-trained diagonal-covariance Gaussian Mixture Model.
 
-    def __init__(self):
-        
-        # Free Tier constraints (like Render's 512MB RAM limit) prevent us from training 
-        # the GMM every single time the server boots up. The embeddings file is large
-        # (~29.2 MiB) and calculating covariance matrix runs out of memory rapidly.
-        # Instead, we load a pre-trained instance of the model.
+    GMM is used instead of KMeans because a document can span several topics,
+    so each cluster gets a probability rather than a hard yes or no.
 
-        model_path = "data/embeddings/gmm_model.pkl"
-        
-        if os.path.exists(model_path):
-            with open(model_path, "rb") as f:
-                self.gmm = pickle.load(f)
-        else:
-            print("GMM model not found! Training on the fly...")
-            embeddings = np.load("data/embeddings/document_embeddings.npy")
-            
-            # GMM (Gaussian Mixture Model) is chosen explicitly over KMeans because 
-            # the assignment forbids hard cluster assignments. Documents might span 
-            # multiple topics (e.g. politics & religion), so GMM lets us extract soft 
-            # probabilities for each cluster to reflect the actual messiness of the text.
-            self.gmm = GaussianMixture(n_components=20, covariance_type="diag", random_state=42)
-            self.gmm.fit(embeddings)
-            
-            # Save for future use
-            with open(model_path, "wb") as f:
-                pickle.dump(self.gmm, f)
+    The model is stored as plain arrays (not a pickle), so it does not depend on
+    the scikit-learn version that trained it. It is never trained at startup:
+    free hosting does not have the memory for that.
+    """
+
+    def __init__(self, path=config.GMM_PARAMS):
+
+        require_files([path])
+
+        with np.load(path) as params:
+            self.means = params["means"].astype(np.float64)
+            variances = params["covariances"].astype(np.float64)
+            weights = params["weights"].astype(np.float64)
+
+        self.precisions = 1.0 / variances
+        # The part of each cluster's log-probability that does not depend on the input
+        self.log_constant = np.log(weights) - 0.5 * (
+            self.dimension * np.log(2 * np.pi) + np.log(variances).sum(axis=1)
+        )
+
+    @property
+    def dimension(self):
+        return self.means.shape[1]
+
+    @property
+    def n_clusters(self):
+        return self.means.shape[0]
+
+    def predict_proba(self, embeddings):
+
+        x = np.asarray(embeddings, dtype=np.float64)
+        distance = np.stack(
+            [((x - mean) ** 2 * precision).sum(axis=1)
+             for mean, precision in zip(self.means, self.precisions)],
+            axis=1,
+        )
+        log_prob = self.log_constant - 0.5 * distance
+        # Subtract the row maximum before exp() to avoid overflow
+        log_prob -= log_prob.max(axis=1, keepdims=True)
+        probs = np.exp(log_prob)
+
+        return probs / probs.sum(axis=1, keepdims=True)
 
     def predict_cluster(self, query_embedding):
 
-        probs = self.gmm.predict_proba(query_embedding)
-
-        cluster_id = probs.argmax()
-
-        return int(cluster_id)
+        return int(self.predict_proba(query_embedding)[0].argmax())

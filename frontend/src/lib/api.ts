@@ -83,7 +83,11 @@ export async function searchDocs(
 export const getStats = (signal?: AbortSignal) => request<CacheStats>("/cache/stats", { signal });
 export const getDocument = (id: number, signal?: AbortSignal) =>
   request<FullDoc>(`/document/${id}`, { signal });
-export const clearCacheApi = () => request<{ message: string }>("/cache", { method: "DELETE" });
+export const clearCacheApi = (adminToken: string) =>
+  request<{ message: string }>("/cache", {
+    method: "DELETE",
+    headers: { "X-Admin-Token": adminToken },
+  });
 
 /** First sentence-ish line of a post, used as a card title. */
 export function deriveTitle(text: string, max = 80): string {
