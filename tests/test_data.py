@@ -1,10 +1,13 @@
 """Checks the real data files and the GMM calculation."""
+import json
+
 import numpy as np
 import pytest
 from sklearn.mixture import GaussianMixture
 
 from src import config, data_check
 from src.clustering import ClusterPredictor
+from src.vector_store import VectorStore
 
 
 def test_gmm_matches_scikit_learn(tmp_path):
@@ -21,8 +24,11 @@ def test_missing_gmm_file_is_reported(tmp_path):
         ClusterPredictor(tmp_path / "nothing.npz")
 
 
-def verify_real(documents=19955):
-    data_check.verify(documents=documents, index_size=19955, index_dim=384, gmm_dim=384)
+MANIFEST = json.loads(config.MANIFEST.read_text(encoding="utf-8"))
+
+
+def verify_real(documents=MANIFEST["documents"]):
+    data_check.verify(documents=documents, index_size=MANIFEST["documents"], index_dim=384, gmm_dim=384)
 
 
 def test_committed_data_matches_manifest():
@@ -35,15 +41,19 @@ def test_wrong_count_is_rejected():
 
 
 def test_changed_file_is_rejected(tmp_path, monkeypatch):
-    changed = tmp_path / config.DOCUMENTS_CSV.name
-    changed.write_bytes(b"doc_id\n1\n")
-    monkeypatch.setattr(config, "DOCUMENTS_CSV", changed)
+    changed = tmp_path / config.DOCUMENTS_DB.name
+    changed.write_bytes(b"something else")
+    monkeypatch.setattr(config, "DOCUMENTS_DB", changed)
     with pytest.raises(data_check.DataMismatchError, match="changed since"):
         verify_real()
 
 
-def test_line_endings_do_not_matter(tmp_path):
-    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
-    a.write_bytes(b"x\ny\n")
-    b.write_bytes(b"x\r\ny\r\n")
-    assert data_check.checksum(a) == data_check.checksum(b)
+def test_every_search_result_has_a_readable_article():
+    store = VectorStore()
+    results = store.search(np.ones((1, 384), dtype="float32") / np.sqrt(384))
+    assert len(results) == 5
+    for r in results:
+        article = store.get(r["doc_id"])
+        assert article["text"] and article["subject"] == r["subject"]
+        assert article["cluster_probabilities"][0]["cluster"] == r["dominant_cluster"]
+    assert store.get(-5) is None

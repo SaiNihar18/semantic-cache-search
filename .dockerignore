@@ -17,7 +17,7 @@ tests/
 err.txt
 data/raw/
 data/20_newsgroups.tar.gz
-data/embeddings/document_embeddings.npy
-data/embeddings/cluster_probabilities.npy
-data/embeddings/gmm_model.pkl
-data/processed/newsgroups_cleaned.csv
+# Only data/app/ is used by the running API
+data/build/
+data/processed/
+data/embeddings/

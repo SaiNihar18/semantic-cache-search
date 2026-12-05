@@ -72,7 +72,7 @@ export function ResultCard({ item, rank }: { item: ResultItem; rank: number }) {
       </div>
       <h3 className="mt-3 text-base font-semibold leading-snug tracking-tight">
         <span className="mr-2 text-muted-foreground">{rank}.</span>
-        {deriveTitle(item.text)}
+        {item.subject || deriveTitle(item.text)}
       </h3>
       <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">

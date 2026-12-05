@@ -1,0 +1,12 @@
+{
+  "model": "all-MiniLM-L6-v2",
+  "documents": 19190,
+  "documents_total": 19381,
+  "dimension": 384,
+  "created": "2026-12-05",
+  "checksums": {
+    "index.faiss": "c9e414fcc17fe484dffe03939203cd52279f8ce6d7810f87749e7dfbc4e54656",
+    "docs.db": "a1a37fafb47d9aefb5062ef2cc5c544d1988a34fd5a3d51647571fed79489df8",
+    "gmm_params.npz": "c0fe21950a3306808a2330daafe0ae4912e8c411da273d6a04532d965f343081"
+  }
+}

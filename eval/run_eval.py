@@ -6,6 +6,7 @@ Results are saved to eval/results/<name>.json
 import argparse
 import ctypes
 import json
+import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -18,6 +19,8 @@ sys.path.insert(0, str(ROOT))
 import torch
 from sklearn.metrics import normalized_mutual_info_score
 
+from pipeline.prepare import load_posts, search_text
+from src import config
 from src.clustering import ClusterPredictor
 from src.embedding_model import EmbeddingModel
 from src.vector_store import VectorStore
@@ -75,20 +78,19 @@ def main():
     for item in load("search_queries.json"):
         emb = timed("embed", model.embed, item["query"])
         timed("cluster", clusters.predict_cluster, emb)
-        found = [r["category"] == item["category"] for r in timed("faiss_and_text", store.search, emb)]
+        found = [item["category"] in r["categories"] for r in timed("faiss_and_text", store.search, emb)]
         precision.append(sum(found) / len(found))
         mrr.append(next((1 / (i + 1) for i, ok in enumerate(found) if ok), 0.0))
     report["search"] = {"queries": len(precision), "category_precision_at_5": round(float(np.mean(precision)), 4),
                         "category_mrr": round(float(np.mean(mrr)), 4)}
 
-    # 2. Deep-text recall@5 (identical cross-posted copies count as correct)
-    text_by_id = dict(zip(store.df.doc_id, store.df.clean_text.astype(str)))
+    # 2. Deep-text recall@5: is the post a sentence came from in the top 5?
+    posts = load_posts()
+    post_of = {name: p["doc_id"] for p in posts for name in p["source_files"]}
     hits = []
-    deep = load("deep_text.json")
-    for item in deep:
-        target = text_by_id[item["doc_id"]]
-        results = store.search(model.embed(item["query"]))
-        hits.append(any(r["doc_id"] == item["doc_id"] or r["text"] == target for r in results))
+    for item in load("deep_text.json"):
+        target = post_of[item["source_file"]]
+        hits.append(any(r["doc_id"] == target for r in store.search(model.embed(item["query"]))))
     report["deep_text"] = {"queries": len(hits), "recall_at_5": round(float(np.mean(hits)), 4)}
 
     # 3. Cache pairs: hit rates per threshold, with and without the same-cluster rule
@@ -113,19 +115,21 @@ def main():
                        "thresholds": table}
 
     # 4. Clustering
-    probs = np.load(ROOT / "data/embeddings/cluster_probabilities.npy")
+    probs = np.load(config.PROBABILITIES)
     ordered = np.sort(probs, axis=1)
+    db = sqlite3.connect(config.DOCUMENTS_DB)
+    rows = db.execute("SELECT category, dominant_cluster FROM documents WHERE indexed = 1").fetchall()
+    db.close()
     report["clustering"] = {
         "mean_top_probability": round(float(ordered[:, -1].mean()), 4),
         "share_top_above_0_99": round(float((ordered[:, -1] > 0.99).mean()), 4),
         "share_second_cluster_0_20_or_more": round(float((ordered[:, -2] >= 0.20).mean()), 4),
-        "nmi_vs_topic_folders": round(float(normalized_mutual_info_score(
-            store.df.category, store.df.dominant_cluster)), 4),
+        "nmi_vs_topic_folders": round(float(normalized_mutual_info_score(*zip(*rows))), 4),
     }
 
     # 5. Share of posts longer than the model reads
     tokenizer, limit = model.model.tokenizer, model.model.max_seq_length
-    texts = store.df.clean_text.astype(str).tolist()
+    texts = [search_text(p) for p in posts if p["indexed"]]
     lengths = [len(ids) for i in range(0, len(texts), 1000)
                for ids in tokenizer(texts[i:i + 1000], verbose=False)["input_ids"]]
     report["truncation"] = {"model_token_limit": limit, "posts": len(lengths),

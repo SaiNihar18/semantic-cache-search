@@ -53,7 +53,7 @@ cluster_model = ClusterPredictor()
 
 # Stop at startup, with a clear message, if the data files do not belong together
 data_check.verify(
-    documents=len(vector_store.df),
+    documents=vector_store.indexed_count,
     index_size=vector_store.index.ntotal,
     index_dim=vector_store.index.d,
     gmm_dim=cluster_model.dimension,
@@ -109,17 +109,9 @@ def query_api(request: QueryRequest):
 
     search_results = vector_store.search(query_embedding)
 
-    result_text = str(search_results[0]["text"][:500])
+    result_text = search_results[0]["text"]
 
-    results_list = []
-    for doc in search_results:
-        results_list.append({
-            "doc_id": int(doc["doc_id"]),
-            "category": str(doc["category"]),
-            "text": str(doc["text"][:500]),
-            "similarity_score": float(doc["similarity_score"]),
-            "dominant_cluster": int(doc["dominant_cluster"])
-        })
+    results_list = search_results
 
     cache.add_to_cache(query, query_embedding, result_text, results_list, cluster_id)
 
@@ -191,16 +183,11 @@ def clear_cache(x_admin_token: Optional[str] = Header(default=None)):
 
 @app.get("/document/{doc_id}")
 def get_document(doc_id: int):
-    """Retrieve the full text of a single document by its doc_id."""
+    """The full readable article, with its subject, groups and cluster probabilities."""
 
     doc = vector_store.get(doc_id)
 
     if doc is None:
         raise HTTPException(status_code=404, detail=f"Document {doc_id} not found")
 
-    return {
-        "doc_id": doc["doc_id"],
-        "category": doc["category"],
-        "clean_text": doc["text"],
-        "dominant_cluster": doc["dominant_cluster"]
-    }
+    return doc

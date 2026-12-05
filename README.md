@@ -77,9 +77,14 @@ A collection of approximately 20,000 newsgroup documents spanning 20 different t
 | `sci.space`, `sci.med` | Science |
 | `talk.politics.guns`, `talk.religion.misc` | Discussions |
 
-Cleaning removes headers, lines quoted with `>`, email addresses, numbers and punctuation. Signatures are not removed. 19,955 documents remain.
+Each post is prepared twice:
 
-**Known limit:** the embedding model reads only the first 256 tokens of a document. About 19% of documents are longer, and 43% of all tokens in the corpus are never read.
+- **Readable text** for display: original capitals, numbers, punctuation, paragraphs and quotes. Email addresses and encoded files are removed.
+- **Search text** for embeddings: the subject plus the author's own words, without quoted lines, "someone writes" lines, short signatures or email addresses.
+
+Copies of a post sent to several groups are merged, and posts under 10 words are not indexed. The text and its details are stored in a SQLite file, `data/app/docs.db`.
+
+**Known limit:** the embedding model reads only the first 256 tokens of a document. About many documents are longer, and a large share of the corpus text is never read (run the evaluation for the current figure).
 
 ---
 
@@ -104,7 +109,7 @@ Local in-memory search eliminates network latency. For a 20K document corpus, FA
 ### 3. **Fuzzy Clustering** (`src/clustering.py`)
 - Gaussian Mixture Model with 20 components
 - Provides a probability for every cluster (in practice about 90% of documents are over 99% in one cluster)
-- Stored as plain arrays in `data/embeddings/gmm_params.npz`
+- Stored as plain arrays in `data/app/gmm_params.npz`
 - Trained on document embeddings to discover natural topic groupings
 
 **Why GMM over K-Means?**  
@@ -213,7 +218,14 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000
 
 To allow clearing the cache, set an `ADMIN_TOKEN` environment variable before starting. Without it, clearing is disabled.
 
-After rebuilding any data file, run `python -m pipeline.write_manifest` (and `python -m pipeline.export_gmm --fit` first if the embeddings changed). The server refuses to start if the files do not match.
+To rebuild the data from the raw dataset (takes several minutes on a CPU):
+
+```bash
+tar -xzf data/20_newsgroups.tar.gz -C data/raw
+python -m pipeline.build
+```
+
+The server refuses to start if the files in `data/app/` do not match each other. The notebooks show the original exploration; the running app uses only what `pipeline/` builds.
 
 The API will be available at:
 - **Swagger UI**: [http://localhost:8000/docs](http://localhost:8000/docs)
@@ -262,8 +274,8 @@ Performs a semantic search with intelligent caching.
 | `cache_hit` | boolean | Whether result came from cache |
 | `matched_query` | string | The cached query that matched (if cache hit) |
 | `similarity_score` | float | Cosine similarity to matched query (0.0–1.0) |
-| `result` | string | First 500 characters of the best match |
-| `results` | array | Top 5 documents, each cut to 500 characters |
+| `result` | string | Snippet (first 500 characters) of the best match |
+| `results` | array | Top 5 documents, each with `subject`, `categories` and a snippet |
 | `dominant_cluster` | integer | Predicted topic cluster (0–19) |
 
 ---
@@ -299,7 +311,7 @@ Flushes all cached entries and resets statistics. Needs the `X-Admin-Token` head
 
 ### `GET /document/{doc_id}` — One Document
 
-Returns the full cleaned text of a document.
+Returns the full readable article with its subject, groups and cluster probabilities.
 
 ### `GET /health` — Status
 
@@ -369,15 +381,15 @@ console.log(`Result: ${data.result}`);
 Semantic_Cache/
 ├── api/main.py              # FastAPI application and routes
 ├── src/                     # Cache, embedding model, vector store, GMM, settings, data checks
-├── pipeline/                # Export the GMM, write the data manifest
+├── pipeline/                # Rebuilds the data: clean, embed, cluster, database
 ├── eval/                    # Test sets and measurement script
 ├── tests/                   # Automated tests
-├── notebooks/               # 01 cleaning, 02 embeddings and index, 03 clustering
+├── notebooks/               # Original exploration (not used by the app)
 ├── frontend/                # React website
 ├── data/
-│   ├── processed/           # Cleaned documents with cluster labels
-│   ├── embeddings/          # Vectors, FAISS index, GMM parameters
-│   └── manifest.json        # Records which data files belong together
+│   ├── app/                 # What the API loads: index, SQLite file, GMM, manifest
+│   ├── processed/           # Output of the notebooks
+│   └── embeddings/          # Output of the notebooks
 ├── Dockerfile
 └── requirements.txt
 ```

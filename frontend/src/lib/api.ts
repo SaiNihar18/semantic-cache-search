@@ -5,6 +5,8 @@ export const REPO_URL = "https://github.com/SaiNihar18/semantic-cache-search";
 export type ResultItem = {
   doc_id: number;
   category: string;
+  categories: string[];
+  subject: string;
   text: string;
   similarity_score: number;
   dominant_cluster: number;
@@ -32,8 +34,12 @@ export type CacheStats = {
 export type FullDoc = {
   doc_id: number;
   category: string;
-  clean_text: string;
+  categories: string[];
+  subject: string;
+  /** The full article with its original punctuation and line breaks. */
+  text: string;
   dominant_cluster: number;
+  cluster_probabilities: { cluster: number; probability: number }[];
 };
 
 export class ApiError extends Error {

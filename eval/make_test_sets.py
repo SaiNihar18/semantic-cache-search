@@ -4,11 +4,15 @@ Run from the project root:  python eval/make_test_sets.py
 """
 import json
 import random
+import sys
 from pathlib import Path
 
 import pandas as pd
 
 OUT = Path(__file__).parent
+sys.path.insert(0, str(OUT.parent))
+
+from pipeline.prepare import read_posts  # noqa: E402
 
 SEARCH = {
     "alt.atheism": ["what is the atheist position on the existence of god", "can morality exist without religion", "arguments against believing in a deity", "difference between strong and weak atheism", "is atheism itself a kind of faith"],
@@ -130,9 +134,11 @@ write("cache_pairs.json",
 # Deep-text test: a 25-word span taken from AFTER word 250 of a long post.
 df = pd.read_csv("data/processed/newsgroups_clustered.csv", usecols=["doc_id", "clean_text"])
 rng = random.Random(42)
+# The original file of each post, which stays the same when the data is rebuilt
+source = {doc_id: f"{category}/{name}" for doc_id, category, name, _ in read_posts()}
 long_posts = [(int(d), t.split()) for d, t in zip(df.doc_id, df.clean_text.astype(str)) if len(t.split()) >= 300]
 deep = []
 for doc_id, words in rng.sample(long_posts, min(300, len(long_posts))):
     start = rng.randrange(250, len(words) - 25)
-    deep.append({"query": " ".join(words[start:start + 25]), "doc_id": doc_id})
+    deep.append({"query": " ".join(words[start:start + 25]), "source_file": source[doc_id]})
 write("deep_text.json", deep)

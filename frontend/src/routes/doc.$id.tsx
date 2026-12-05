@@ -14,6 +14,24 @@ export const Route = createFileRoute("/doc/$id")({
   component: DocumentPage,
 });
 
+/** Splits an article into paragraphs, keeping quoted lines (">") together. */
+function toBlocks(text: string) {
+  const blocks: { quoted: boolean; text: string }[] = [];
+  let startNew = true;
+  for (const line of text.split("\n")) {
+    if (!line.trim()) {
+      startNew = true;
+      continue;
+    }
+    const quoted = /^\s*[|:}]?\s*>/.test(line);
+    const last = blocks[blocks.length - 1];
+    if (!startNew && last && last.quoted === quoted) last.text += `\n${line}`;
+    else blocks.push({ quoted, text: line });
+    startNew = false;
+  }
+  return blocks;
+}
+
 function DocumentPage() {
   const { id } = Route.useParams();
   const { s: similarity } = Route.useSearch();
@@ -51,10 +69,7 @@ function DocumentPage() {
     URL.revokeObjectURL(url);
   }
 
-  const paragraphs = data?.clean_text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+  const blocks = data ? toBlocks(data.text) : [];
 
   return (
     <div className="animate-fade-in">
@@ -80,18 +95,31 @@ function DocumentPage() {
           <article className="panel min-w-0 p-6 sm:p-8">
             {data ? (
               <>
-                <CategoryBadge category={data.category} />
-                <h1 className="mt-4 text-[28px] font-semibold tracking-tight">
-                  Document {data.doc_id}
+                <div className="flex flex-wrap gap-2">
+                  {data.categories.map((c) => (
+                    <CategoryBadge key={c} category={c} />
+                  ))}
+                </div>
+                <h1 className="mt-4 break-words text-[28px] font-semibold tracking-tight">
+                  {data.subject || `Document ${data.doc_id}`}
                 </h1>
                 <div className="my-5 h-px bg-border" />
                 <div className="max-w-[68ch] space-y-4 text-[15px] leading-[1.75] text-foreground/85">
-                  {paragraphs && paragraphs.length > 0 ? (
-                    paragraphs.map((p, i) => (
-                      <p key={i} className="whitespace-pre-wrap break-words">
-                        {p}
-                      </p>
-                    ))
+                  {blocks.length > 0 ? (
+                    blocks.map((block, i) =>
+                      block.quoted ? (
+                        <blockquote
+                          key={i}
+                          className="whitespace-pre-wrap break-words border-l-2 border-border pl-3 text-muted-foreground"
+                        >
+                          {block.text}
+                        </blockquote>
+                      ) : (
+                        <p key={i} className="whitespace-pre-wrap break-words">
+                          {block.text}
+                        </p>
+                      ),
+                    )
                   ) : (
                     <p className="text-muted-foreground">This document has no text content.</p>
                   )}

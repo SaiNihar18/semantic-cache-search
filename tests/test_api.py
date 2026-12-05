@@ -8,7 +8,8 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-DOC = {"doc_id": 7, "category": "sci.space", "text": "rocket text", "dominant_cluster": 2}
+DOC = {"doc_id": 7, "category": "sci.space", "categories": ["sci.space"], "subject": "Rockets",
+       "text": "rocket text", "dominant_cluster": 2}
 
 
 class FakeModel:
@@ -17,7 +18,7 @@ class FakeModel:
 
 
 class FakeStore:
-    df = [DOC]
+    indexed_count = 1
     index = SimpleNamespace(ntotal=1, d=2)
 
     def search(self, embedding):
@@ -56,7 +57,7 @@ def test_miss_then_hit(client):
 
 def test_bad_input_and_unknown_document(client):
     assert client.post("/query", json={"query": "   "}).status_code == 422
-    assert client.get("/document/7").json()["clean_text"] == "rocket text"
+    assert client.get("/document/7").json()["text"] == "rocket text"
     assert client.get("/document/999").status_code == 404
 
 
