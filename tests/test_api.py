@@ -39,7 +39,7 @@ class FakeClusters:
     dimension = 2
     n_clusters = 3
 
-    def top_clusters(self, embedding):
+    def top_clusters(self, embedding, limit=3):
         return [(2, 0.7), (1, 0.3)]
 
 
@@ -71,6 +71,32 @@ def test_number_of_results_is_part_of_the_cache_match(client):
     assert more["cache_hit"] is False and len(more["results"]) == 10
     assert ask(5)["cache_hit"] is True and len(ask(5)["results"]) == 5
     assert client.post("/query", json={"query": "rockets", "top_k": 21}).status_code == 422
+
+
+def test_repeated_text_skips_the_model(client):
+    first = client.post("/query", json={"query": "How do rockets work?"}).json()
+    again = client.post("/query", json={"query": "  how do rockets   work "}).json()
+    assert (first["cache_hit"], first["exact_match"]) == (False, False)
+    assert (again["cache_hit"], again["exact_match"]) == (True, True)
+    assert "embed" in first["timings_ms"] and "embed" not in again["timings_ms"]
+    assert again["query_clusters"] == first["query_clusters"]
+
+
+def test_rejecting_a_cached_answer_searches_afresh(client):
+    client.post("/query", json={"query": "rockets"})
+    fresh = client.post("/query", json={"query": "rockets", "use_cache": False, "rejected_match": "x"}).json()
+    assert fresh["cache_hit"] is False and "search" in fresh["timings_ms"]
+    stats = client.get("/cache/stats").json()
+    assert (stats["total_entries"], stats["reported_wrong_hits"]) == (1, 1)
+
+
+def test_stats_include_server_timings(client):
+    assert client.get("/cache/stats").json()["server_ms"] == {"hit": None, "miss": None}
+    client.post("/query", json={"query": "rockets"})
+    client.post("/query", json={"query": "rockets"})
+    stats = client.get("/cache/stats").json()
+    assert stats["exact_hit_count"] == 1
+    assert stats["server_ms"]["hit"]["p50"] >= 0 and stats["server_ms"]["miss"]["p95"] >= 0
 
 
 def test_topic_filter_and_query_clusters(client):

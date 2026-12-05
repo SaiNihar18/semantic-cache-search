@@ -5,9 +5,12 @@ torch.set_num_threads(1)
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
+import logging
 import secrets
-import threading
+import time
+from functools import lru_cache
 from typing import Optional
+
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -15,9 +18,11 @@ from pydantic import BaseModel, Field
 from src import config, data_check
 from src.semantic_cache import SemanticCache
 from src.embedding_model import EmbeddingModel
+from src.metrics import Metrics
 from src.vector_store import VectorStore
-from src.clustering import ClusterPredictor, covering_clusters
+from src.clustering import ClusterPredictor
 
+log = logging.getLogger("uvicorn.error")
 
 app = FastAPI()
 
@@ -45,6 +50,8 @@ app.add_middleware(
 
 cache = SemanticCache()
 
+metrics = Metrics()
+
 embedding_model = EmbeddingModel()
 
 vector_store = VectorStore()
@@ -60,6 +67,9 @@ data_check.verify(
     gmm_dim=cluster_model.dimension,
 )
 
+# The same text asked with other options does not need the model again
+embed = lru_cache(maxsize=512)(embedding_model.embed)
+
 
 class QueryRequest(BaseModel):
 
@@ -72,17 +82,45 @@ class QueryRequest(BaseModel):
     )
     top_k: int = Field(default=config.TOP_K, ge=1, le=20, description="Number of results")
     category: Optional[str] = Field(default=None, description="Only return posts from this topic folder")
+    use_cache: bool = Field(default=True, description="False searches afresh and replaces any saved answer")
+    rejected_match: Optional[str] = Field(
+        default=None, max_length=500,
+        description="The cached query the user said did not match; sent with use_cache=false"
+    )
 
 
-hit_count = 0
-miss_count = 0
-counter_lock = threading.Lock()
+def reply(request, query, found, cluster_id, query_clusters, started, timings, exact=False):
+    """Builds the response and records it. `found` is a cache hit, or a fresh search."""
+
+    hit = found["cache_hit"]
+    total = (time.perf_counter() - started) * 1000
+    metrics.record("hit" if hit else "miss", total, exact=exact)
+
+    return {
+        "query": query,
+        "cache_hit": hit,
+        "exact_match": exact,
+        "matched_query": found.get("matched_query"),
+        "similarity_score": found.get("similarity_score"),
+        "result": found["result"],
+        "results": found["results"],
+        "dominant_cluster": cluster_id,
+        "query_clusters": query_clusters,
+        "timings_ms": {**{k: round(v, 2) for k, v in timings.items()}, "total": round(total, 2)}
+    }
 
 
 @app.post("/query")
 def query_api(request: QueryRequest):
 
-    global hit_count, miss_count
+    started = time.perf_counter()
+    timings = {}
+
+    def timed(step, function, *args, **kwargs):
+        start = time.perf_counter()
+        result = function(*args, **kwargs)
+        timings[step] = (time.perf_counter() - start) * 1000
+        return result
 
     query = request.query.strip()
 
@@ -92,56 +130,53 @@ def query_api(request: QueryRequest):
     if request.category and request.category not in vector_store.categories:
         raise HTTPException(status_code=422, detail=f"Unknown category: {request.category}")
 
-    query_embedding = embedding_model.embed(query)
+    options = {"top_k": request.top_k, "category": request.category}
 
-    top = cluster_model.top_clusters(query_embedding)
+    if request.use_cache:
+
+        # 1. Same text as before: answer without running the model
+        saved = cache.exact_lookup(query, **options)
+
+        if saved:
+            found = {"cache_hit": True, "matched_query": saved["query"], "similarity_score": 1.0,
+                     "result": saved["result"], "results": saved["results"]}
+            return reply(request, query, found, saved["cluster"], saved["query_clusters"],
+                         started, timings, exact=True)
+
+    elif request.rejected_match:
+        metrics.report_wrong_hit()
+        log.info("Wrong cache hit reported: %r was matched to %r", query, request.rejected_match)
+
+    query_embedding = timed("embed", embed, query)
+
+    top = timed("cluster", cluster_model.top_clusters, query_embedding, config.CACHE_CLUSTERS)
     cluster_id = top[0][0]
     query_clusters = [
         {"cluster": c, "probability": round(p, 4), "label": vector_store.label(c)} for c, p in top
     ]
 
-    cache_result = cache.lookup(
-        query_embedding, covering_clusters(top), threshold=request.similarity_threshold,
-        top_k=request.top_k, category=request.category)
+    if request.use_cache:
 
-    if cache_result["cache_hit"]:
+        # 2. Same meaning as an earlier query in one of the leading clusters
+        found = timed(
+            "cache", cache.lookup, query_embedding, [c for c, _ in top],
+            threshold=request.similarity_threshold, **options)
 
-        with counter_lock:
-            hit_count += 1
+        if found["cache_hit"]:
+            return reply(request, query, found, cluster_id, query_clusters, started, timings)
 
-        return {
-            "query": query,
-            "cache_hit": True,
-            "matched_query": cache_result.get("matched_query"),
-            "similarity_score": cache_result.get("similarity_score"),
-            "result": cache_result.get("result"),
-            "results": cache_result.get("results"),
-            "dominant_cluster": cluster_id,
-            "query_clusters": query_clusters
-        }
+    # 3. Search every piece of every post, and remember the answer
+    results = timed("search", vector_store.search, query_embedding, **options)
 
-    search_results = vector_store.search(query_embedding, request.top_k, request.category)
-
-    result_text = search_results[0]["text"] if search_results else ""
-
-    results_list = search_results
+    result_text = results[0]["text"] if results else ""
 
     cache.add_to_cache(
-        query, query_embedding, result_text, results_list, cluster_id, request.top_k, request.category)
+        query, query_embedding, result_text, results, cluster_id,
+        query_clusters=query_clusters, **options)
 
-    with counter_lock:
-        miss_count += 1
+    found = {"cache_hit": False, "result": result_text, "results": results}
 
-    return {
-        "query": query,
-        "cache_hit": False,
-        "matched_query": None,
-        "similarity_score": None,
-        "result": result_text,
-        "results": results_list,
-        "dominant_cluster": cluster_id,
-        "query_clusters": query_clusters
-    }
+    return reply(request, query, found, cluster_id, query_clusters, started, timings)
 
 
 @app.get("/clusters")
@@ -165,26 +200,12 @@ def health():
 @app.get("/cache/stats")
 def cache_stats():
 
-    with counter_lock:
-        hits, misses = hit_count, miss_count
-
-    total = hits + misses
-
-    hit_rate = hits / total if total > 0 else 0
-
-    return {
-        "total_entries": cache.stats()["total_entries"],
-        "hit_count": hits,
-        "miss_count": misses,
-        "hit_rate": hit_rate
-    }
+    return {**cache.stats(), **metrics.snapshot()}
 
 
 @app.delete("/cache")
 def clear_cache(x_admin_token: Optional[str] = Header(default=None)):
     """Admin only: send the ADMIN_TOKEN environment value in the X-Admin-Token header."""
-
-    global hit_count, miss_count
 
     expected = os.environ.get("ADMIN_TOKEN")
 
@@ -195,10 +216,7 @@ def clear_cache(x_admin_token: Optional[str] = Header(default=None)):
         raise HTTPException(status_code=401, detail="Wrong or missing admin token")
 
     cache.clear()
-
-    with counter_lock:
-        hit_count = 0
-        miss_count = 0
+    metrics.reset()
 
     return {"message": "cache cleared"}
 

@@ -160,6 +160,15 @@ export function Telemetry() {
         </div>
       )}
 
+      {stats && (
+        <p className="text-sm text-muted-foreground">
+          Typical server time:{" "}
+          <span className="font-mono text-brand">{stats.server_ms.hit?.p50 ?? "-"} ms</span> for a
+          hit, <span className="font-mono">{stats.server_ms.miss?.p50 ?? "-"} ms</span> for a miss.
+          Same-text hits: {stats.exact_hit_count}. Wrong hits reported: {stats.reported_wrong_hits}.
+        </p>
+      )}
+
       <section className="panel p-5" aria-labelledby="ops-title">
         <div className="mb-4 flex items-center justify-between">
           <h2 id="ops-title" className="text-lg font-semibold">

@@ -1,9 +1,14 @@
 import threading
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 
 import numpy as np
 
 from src import config
+
+
+def normalise(query):
+    """'How do rockets work?' and '  how do rockets   work ' are the same text."""
+    return " ".join(query.lower().split()).rstrip("?.! ")
 
 
 class SemanticCache:
@@ -11,23 +16,38 @@ class SemanticCache:
     def __init__(self, similarity_threshold=config.SIMILARITY_THRESHOLD,
                  max_entries=config.CACHE_MAX_ENTRIES):
 
-        # We structure the cache as a dictionary of lists grouped by cluster_id.
-        # This "cluster-aware caching" restricts the search domain. Instead of 
-        # doing an O(N) scan across all cached queries, we only search within the 
-        # predicted semantic zone. This keeps lookup latency scaling flat.
-        self.cache = defaultdict(list)
+        # (normalised query, top_k, category) -> entry, least recently used first.
+        # This gives an instant answer for repeated text, without the model.
+        self.entries = OrderedDict()
 
-        # FastAPI serves requests on several threads, so every read or change of
-        # the dictionary happens while holding this lock.
+        # Cluster-aware lookup: cluster id -> keys of the entries filed there.
+        # A new query is compared only with entries in its leading clusters.
+        self.by_cluster = defaultdict(set)
+
+        # FastAPI serves requests on several threads, so every read or change
+        # happens while holding this lock.
         self.lock = threading.Lock()
 
-        # The core tunable parameter. This threshold determines the boundary between 
-        # different concepts. We use 0.85 as a balanced sweet spot (as values too low
-        # like 0.70 trigger false positives, while 0.95 acts almost like an exact string match).
+        # The boundary between "same question" and "different question".
+        # Chosen with eval/cache_report.py: the lowest value that keeps wrong
+        # matches at about 5 in 100 on the test pairs.
         self.similarity_threshold = similarity_threshold
 
-        # Cap total entries so memory stays bounded on small hosts (oldest evicted first).
+        # Cap total entries so memory stays bounded on small hosts
         self.max_entries = max_entries
+
+
+    def exact_lookup(self, query, top_k=config.TOP_K, category=None):
+        """The entry saved for the same text and options, or None."""
+
+        key = (normalise(query), top_k, category)
+
+        with self.lock:
+            entry = self.entries.get(key)
+            if entry is not None:
+                self.entries.move_to_end(key)
+
+        return entry
 
 
     def lookup(self, query_embedding, cluster_ids, threshold=None, top_k=config.TOP_K, category=None):
@@ -36,87 +56,82 @@ class SemanticCache:
         if isinstance(cluster_ids, int):
             cluster_ids = [cluster_ids]
 
-        # Allow per-query threshold override from the API; fall back to the default
         effective_threshold = threshold if threshold is not None else self.similarity_threshold
 
-        # Copy the list under the lock, then compare without blocking others
+        # Copy the candidates under the lock, then compare without blocking others.
+        # A saved answer only fits a request with the same options.
         with self.lock:
-            # A saved answer only fits a request with the same options
             candidates = [
-                e for cluster_id in cluster_ids for e in self.cache.get(cluster_id, [])
-                if e["top_k"] == top_k and e["category"] == category
+                (key, self.entries[key])
+                for cluster_id in cluster_ids for key in self.by_cluster.get(cluster_id, ())
+                if key[1] == top_k and key[2] == category
             ]
 
-        best_match = None
-        best_score = -1
+        if candidates:
 
-        for entry in candidates:
+            scores = np.vstack([entry["embedding"] for _, entry in candidates]) @ query_embedding[0]
+            best = int(scores.argmax())
 
-            score = float(np.dot(query_embedding, entry["embedding"].T)[0][0])
+            if scores[best] >= effective_threshold:
 
-            if score > best_score:
-                best_score = score
-                best_match = entry
+                key, entry = candidates[best]
 
-        if best_score >= effective_threshold:
+                with self.lock:
+                    if key in self.entries:
+                        self.entries.move_to_end(key)
 
-            return {
-                "cache_hit": True,
-                "matched_query": best_match["query"],
-                "similarity_score": float(best_score),
-                "result": best_match.get("result"),
-                "results": best_match.get("results", []),
-                "dominant_cluster": int(cluster_ids[0])
-            }
+                return {
+                    "cache_hit": True,
+                    "matched_query": entry["query"],
+                    "similarity_score": float(scores[best]),
+                    "result": entry["result"],
+                    "results": entry["results"]
+                }
 
         return {"cache_hit": False}
 
 
     def add_to_cache(self, query, query_embedding, result, results, cluster_id, top_k=config.TOP_K,
-                     category=None):
+                     category=None, query_clusters=None):
+        """Saves an answer, replacing any saved for the same text and options."""
+
+        key = (normalise(query), top_k, category)
 
         with self.lock:
 
-            for entry in self.cache.get(cluster_id, []):
-                if entry["query"] == query and entry["top_k"] == top_k and entry["category"] == category:
-                    return
+            self._remove(key)
 
-            entry = {
+            self.entries[key] = {
                 "query": query,
                 "embedding": query_embedding,
                 "result": result,
                 "results": results,
-                "top_k": top_k,
-                "category": category
+                "cluster": cluster_id,
+                "query_clusters": query_clusters or []
             }
+            self.by_cluster[cluster_id].add(key)
 
-            self.cache[cluster_id].append(entry)
+            # Drop the entries that have gone unused the longest
+            while len(self.entries) > self.max_entries:
+                self._remove(next(iter(self.entries)))
 
-            self._evict_if_needed()
 
+    def _remove(self, key):
 
-    def _evict_if_needed(self):
+        entry = self.entries.pop(key, None)
 
-        total = sum(len(v) for v in self.cache.values())
-
-        while total > self.max_entries:
-            # Drop the first entry of the largest bucket (approximate FIFO)
-            biggest = max(self.cache, key=lambda k: len(self.cache[k]))
-            self.cache[biggest].pop(0)
-            total -= 1
+        if entry is not None:
+            self.by_cluster[entry["cluster"]].discard(key)
 
 
     def stats(self):
 
         with self.lock:
-            total_entries = sum(len(v) for v in self.cache.values())
-
-        return {
-            "total_entries": total_entries
-        }
+            return {"total_entries": len(self.entries)}
 
 
     def clear(self):
 
         with self.lock:
-            self.cache.clear()
+            self.entries.clear()
+            self.by_cluster.clear()

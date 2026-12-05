@@ -62,3 +62,22 @@ def test_lookup_checks_every_given_cluster():
     assert not cache.lookup(vec(1, 0), [1])["cache_hit"]
     assert cache.lookup(vec(1, 0), [1, 3])["matched_query"] == "a"
 
+
+def test_least_recently_used_is_dropped_first():
+    cache = SemanticCache(max_entries=2)
+    add(cache, "popular", vec(1, 0), cluster=1)
+    add(cache, "other", vec(0, 1), cluster=2)
+    assert cache.lookup(vec(1, 0), 1)["cache_hit"]  # using it keeps it
+    add(cache, "newest", vec(1, 1), cluster=3)
+    assert cache.exact_lookup("popular") and cache.exact_lookup("newest")
+    assert cache.exact_lookup("other") is None
+    assert not cache.lookup(vec(0, 1), 2)["cache_hit"]
+
+
+def test_exact_lookup_ignores_case_spaces_and_end_punctuation():
+    cache = SemanticCache()
+    add(cache, "How do rockets work?", vec(1, 0))
+    assert cache.exact_lookup(" how do  ROCKETS work ")["query"] == "How do rockets work?"
+    assert cache.exact_lookup("how do rockets land") is None
+    assert cache.exact_lookup("how do rockets work", top_k=10) is None
+

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { searchDocs } from "@/lib/api";
 import { recordOp } from "@/lib/ops";
 import { NEWSGROUPS } from "@/lib/categories";
@@ -73,6 +74,18 @@ function Explorer() {
     return () => clearTimeout(id);
   }, [isFetching]);
 
+  const queryClient = useQueryClient();
+
+  // The cached answer was for a different question: search again without the cache.
+  async function rejectMatch(matchedQuery: string) {
+    try {
+      const res = await searchDocs(q, t, k, c, undefined, matchedQuery);
+      queryClient.setQueryData(["search", q, t, k, c], res);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not search again");
+    }
+  }
+
   function onSubmit(query: string, threshold: number) {
     if (query === q && threshold === t && k === PAGE) refetch();
     else navigate({ search: { q: query, t: threshold, c } });
@@ -117,7 +130,7 @@ function Explorer() {
           <ErrorState message={(error as Error).message} onRetry={() => refetch()} />
         ) : data ? (
           <div className="animate-fade-in space-y-3">
-            <SummaryBar data={data} />
+            <SummaryBar data={data} onReject={rejectMatch} />
             <QueryClusters clusters={data.query_clusters} />
             {data.results.length === 0 && (
               <p className="py-8 text-center text-sm text-muted-foreground">

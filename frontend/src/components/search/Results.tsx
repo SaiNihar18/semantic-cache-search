@@ -21,7 +21,13 @@ export function CategoryBadge({ category }: { category: string }) {
   );
 }
 
-export function SummaryBar({ data }: { data: SearchResult }) {
+export function SummaryBar({
+  data,
+  onReject,
+}: {
+  data: SearchResult;
+  onReject: (matchedQuery: string) => void;
+}) {
   const hit = data.cache_hit;
   return (
     <div
@@ -48,8 +54,18 @@ export function SummaryBar({ data }: { data: SearchResult }) {
           <span>New query: searched all documents and stored the result</span>
         )}
       </div>
+      {hit && !data.exact_match && data.matched_query && (
+        <button
+          type="button"
+          onClick={() => onReject(data.matched_query!)}
+          className="rounded-md border border-border px-2 py-1 text-xs transition-colors hover:border-warning/60 hover:text-warning"
+        >
+          Not what I asked?
+        </button>
+      )}
       <div className="flex items-center gap-4 font-mono text-xs text-muted-foreground">
-        <span>{data.elapsedMs} ms</span>
+        <span title="Time inside the server">server {data.timings_ms.total} ms</span>
+        <span title="Including the network">total {data.elapsedMs} ms</span>
         <span>{data.results.length} results</span>
       </div>
     </div>

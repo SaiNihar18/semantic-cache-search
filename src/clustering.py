@@ -69,17 +69,3 @@ class ClusterPredictor:
         probs = self.predict_proba(query_embedding)[0]
 
         return [(int(c), float(probs[c])) for c in probs.argsort()[::-1][:limit]]
-
-
-def covering_clusters(top, mass=config.CACHE_CLUSTER_MASS):
-    """The leading clusters that together hold most of the probability."""
-
-    chosen, total = [], 0.0
-
-    for cluster, probability in top:
-        chosen.append(cluster)
-        total += probability
-        if total >= mass:
-            break
-
-    return chosen

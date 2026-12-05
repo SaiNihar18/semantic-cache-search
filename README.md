@@ -123,22 +123,20 @@ Local in-memory search eliminates network latency. For a 20K document corpus, FA
 Documents often span multiple topics. GMM assigns soft probabilities rather than hard boundaries, better capturing the fuzzy nature of real-world text.
 
 ### 4. **Semantic Cache** (`src/semantic_cache.py`)
-The most innovative component. Instead of caching exact string matches, it:
+The cache answers in two steps:
 
-- Organizes cache entries by cluster ID and checks the query's leading clusters (reduces search space)
-- Compares new queries against cached query embeddings
-- Returns cached results when cosine similarity exceeds 0.85
-- Skips duplicate entries, keeps at most 2,000, and is safe with simultaneous requests
-- Every query is still embedded; a hit saves the document search
+1. **Same text** (ignoring case, extra spaces and end punctuation): answered at once, without running the model.
+2. **Same meaning:** the query is embedded and compared with saved queries in its three most likely clusters. A similarity of 0.85 or more is a hit.
+
+It keeps at most 2,000 entries, drops the least recently used first, only reuses an answer for the same `top_k` and `category`, and is safe with simultaneous requests. It lives in memory, so it is empty after a restart (and the free host restarts after being idle).
 
 **Cache Structure:**
 ```python
-{
-  cluster_0: [{"query": ..., "embedding": ..., "result": ..., "results": [...]}, ...],
-  cluster_1: [...],
-  ...
-}
+entries    = {(query_text, top_k, category): {"embedding": ..., "results": [...], "cluster": 3}, ...}  # oldest use first
+by_cluster = {3: {key, key, ...}, 12: {...}}
 ```
+
+Checking three clusters finds as much as comparing with every saved query on the test pairs (29 of 100 reworded questions at 0.85); checking one cluster finds 24.
 
 ---
 
@@ -164,10 +162,22 @@ Measured on 76 pairs of reworded questions and 76 pairs of related but different
 
 | Threshold | Reworded questions that hit | Different questions that wrongly hit |
 |-----------|-----------------------------|--------------------------------------|
-| 0.70 | 63% | 18% |
-| 0.80 | 43% | 10% |
-| **0.85** (default) | **26%** | **5%** |
+| 0.70 | 68% | 18% |
+| 0.80 | 46% | 10% |
+| **0.85** (default) | **29%** | **5%** |
 | 0.90 | 12% | 3% |
+
+0.85 is the default because it is the lowest value that keeps wrong matches at about 5 in 100 ([chart](eval/results/cache_threshold.png)).
+
+**Time inside the server** (`python eval/speed_report.py`, one laptop, network not included):
+
+| Kind of answer | Typical time |
+|---|---|
+| New question (search) | 12 ms |
+| Reworded question found by meaning | 9 ms |
+| Same text again | under 1 ms |
+
+A hit by meaning saves little, because most of the time goes into running the model, which it still has to do.
 
 Run `python eval/run_eval.py --name <label>` to measure search, cache, clustering and speed. Results are saved in `eval/results/`.
 
@@ -261,7 +271,9 @@ Performs a semantic search with intelligent caching.
 
 `top_k` (1 to 20, default 5), `category` (one of the 20 topic folders) and `similarity_threshold` (0.70 to 0.98) are optional. A cached answer is only reused for the same `top_k` and `category`.
 
-The response also has `query_clusters`: the query's top three clusters with their probabilities and names.
+Send `use_cache: false` to search afresh and replace the saved answer; add `rejected_match` to report that a cached answer did not fit (it is logged).
+
+The response also has `query_clusters` (the query's top three clusters), `exact_match` and `timings_ms`.
 
 **Response:**
 ```json
@@ -302,9 +314,13 @@ Returns real-time cache performance statistics.
   "total_entries": 47,
   "hit_count": 18,
   "miss_count": 29,
-  "hit_rate": 0.383
+  "hit_rate": 0.383,
+  "exact_hit_count": 11,
+  "reported_wrong_hits": 1,
+  "server_ms": {"hit": {"p50": 0.02, "p95": 9.8}, "miss": {"p50": 12.1, "p95": 15.0}}
 }
 ```
+(Example values.)
 
 ---
 

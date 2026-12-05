@@ -7,7 +7,7 @@ from sklearn.decomposition import PCA
 from sklearn.mixture import GaussianMixture
 
 from src import config, data_check
-from src.clustering import ClusterPredictor, covering_clusters
+from src.clustering import ClusterPredictor
 from src.vector_store import VectorStore
 
 
@@ -23,11 +23,6 @@ def test_gmm_matches_scikit_learn(tmp_path):
     predictor = ClusterPredictor(path)
     assert predictor.dimension == 8
     assert np.allclose(predictor.predict_proba(x), gmm.predict_proba(reduced))
-
-
-def test_covering_clusters_stops_when_enough_probability():
-    assert covering_clusters([(4, 0.95), (1, 0.04)]) == [4]
-    assert covering_clusters([(4, 0.6), (1, 0.35), (2, 0.05)]) == [4, 1]
 
 
 def test_missing_gmm_file_is_reported(tmp_path):

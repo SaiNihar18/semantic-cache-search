@@ -27,6 +27,7 @@ PROBABILITIES = BUILD / "probabilities.npz"
 
 SIMILARITY_THRESHOLD = 0.85
 CACHE_MAX_ENTRIES = 2000
-# A cache lookup checks the query's leading clusters until this much probability is covered
-CACHE_CLUSTER_MASS = 0.9
+# A cache lookup checks this many of the query's most likely clusters. With 3 it
+# finds as much as comparing with every entry (eval/cache_report.py).
+CACHE_CLUSTERS = 3
 TOP_K = 5

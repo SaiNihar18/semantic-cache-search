@@ -18,12 +18,15 @@ export type ClusterShare = { cluster: number; probability: number; label: string
 export type QueryResponse = {
   query: string;
   cache_hit: boolean;
+  /** True when the same text was asked before, so the model did not run. */
+  exact_match: boolean;
   matched_query: string | null;
   similarity_score: number | null;
   result: string;
   results: ResultItem[];
   dominant_cluster: number;
   query_clusters: ClusterShare[];
+  timings_ms: { total: number; embed?: number; search?: number };
 };
 
 export type SearchResult = QueryResponse & { elapsedMs: number };
@@ -33,6 +36,12 @@ export type CacheStats = {
   hit_count: number;
   miss_count: number;
   hit_rate: number;
+  exact_hit_count: number;
+  reported_wrong_hits: number;
+  server_ms: {
+    hit: { p50: number; p95: number } | null;
+    miss: { p50: number; p95: number } | null;
+  };
 };
 
 export type FullDoc = {
@@ -82,12 +91,21 @@ export async function searchDocs(
   topK: number,
   category: string | undefined,
   signal?: AbortSignal,
+  /** Set when the user says a cached answer did not match: search afresh. */
+  rejectedMatch?: string,
 ): Promise<SearchResult> {
   const start = performance.now();
   const data = await request<QueryResponse>("/query", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query, similarity_threshold: threshold, top_k: topK, category }),
+    body: JSON.stringify({
+      query,
+      similarity_threshold: threshold,
+      top_k: topK,
+      category,
+      use_cache: rejectedMatch === undefined,
+      rejected_match: rejectedMatch,
+    }),
     signal,
   });
   return { ...data, elapsedMs: Math.round(performance.now() - start) };

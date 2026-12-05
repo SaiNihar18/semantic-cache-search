@@ -23,7 +23,7 @@ from sklearn.metrics import normalized_mutual_info_score
 from pipeline.chunk import embed_text, load_chunks
 from pipeline.prepare import load_posts
 from src import config
-from src.clustering import ClusterPredictor, covering_clusters
+from src.clustering import ClusterPredictor
 from src.embedding_model import EmbeddingModel
 from src.vector_store import VectorStore
 
@@ -102,7 +102,7 @@ def main():
         a, b = model.embed(pair["a"]), model.embed(pair["b"])
         # a is cached first; b can find it if a's cluster is one that b checks
         rows.append((pair["same"], float(a[0] @ b[0]),
-                     clusters.predict_cluster(a) in covering_clusters(clusters.top_clusters(b))))
+                     clusters.predict_cluster(a) in [c for c, _ in clusters.top_clusters(b, config.CACHE_CLUSTERS)]))
     same = [r for r in rows if r[0]]
     diff = [r for r in rows if not r[0]]
     table = []
