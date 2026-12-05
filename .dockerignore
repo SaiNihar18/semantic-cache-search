@@ -16,6 +16,7 @@ tests/
 *.md
 err.txt
 data/raw/
+models/
 data/20_newsgroups.tar.gz
 # Only data/app/ is used by the running API
 data/build/

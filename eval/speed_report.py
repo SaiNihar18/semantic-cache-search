@@ -18,8 +18,9 @@ URL = "http://127.0.0.1:8767"
 
 def main():
     queries = [q["query"] for q in json.loads((ROOT / "eval" / "search_queries.json").read_text())]
+    env = {**os.environ, "RATE_LIMIT_PER_MINUTE": "0", "RATE_LIMIT_TOTAL_PER_MINUTE": "0"}
     server = subprocess.Popen([sys.executable, "-m", "uvicorn", "api.main:app", "--port", "8767"],
-                              cwd=ROOT, env=os.environ, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                              cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         client = httpx.Client(base_url=URL, timeout=60)
         for _ in range(120):
@@ -46,6 +47,11 @@ def main():
 
         report = {kind: {"count": len(v), "typical_ms": round(float(np.median(v)), 2)}
                   for kind, v in times.items() if v}
+        # Memory of a fresh process with the whole API loaded
+        output = subprocess.run(
+            [sys.executable, "-c", "import api.main; from eval.memory import memory_mb; print(memory_mb())"],
+            cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        report["server_memory_mb"] = int(output.split()[-1])
         (ROOT / "eval" / "results" / "speed.json").write_text(json.dumps(report, indent=2))
         print(json.dumps(report, indent=2))
     finally:

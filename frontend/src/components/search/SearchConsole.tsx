@@ -118,7 +118,8 @@ export function SearchConsole({ query, threshold, loading, onSubmit }: Props) {
           ))}
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          Run a pair back to back (rockets, graphics cards) to watch the cache recognise a paraphrase.
+          Run a pair back to back (rockets, graphics cards) to watch the cache recognise a
+          paraphrase.
         </p>
       </div>
 

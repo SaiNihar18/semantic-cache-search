@@ -4,7 +4,6 @@ Run from the project root:  python eval/run_eval.py --name baseline
 Results are saved to eval/results/<name>.json
 """
 import argparse
-import ctypes
 import json
 import sqlite3
 import sys
@@ -17,43 +16,23 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import torch
 from sklearn.metrics import normalized_mutual_info_score
+from transformers import AutoTokenizer
 
-from pipeline.chunk import embed_text, load_chunks
+from pipeline.chunk import TOKENIZER, embed_text, load_chunks
 from pipeline.prepare import load_posts
 from src import config
 from src.clustering import ClusterPredictor
 from src.embedding_model import EmbeddingModel
 from src.vector_store import VectorStore
 
-torch.set_num_threads(1)  # same one-thread limit as the API
+# The same one-thread limit as the API
 faiss.omp_set_num_threads(1)
 EVAL = ROOT / "eval"
 
 
 def load(name):
     return json.loads((EVAL / name).read_text(encoding="utf-8"))
-
-
-def memory_mb():
-    """Working-set size of this process (Windows or Linux)."""
-    if sys.platform == "win32":
-        from ctypes import wintypes
-
-        class Counters(ctypes.Structure):
-            _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD)] + [
-                (n, ctypes.c_size_t) for n in ("peak", "working", "a", "b", "c", "d", "e", "f")]
-
-        c = Counters()
-        c.cb = ctypes.sizeof(c)
-        kernel, psapi = ctypes.windll.kernel32, ctypes.windll.psapi
-        kernel.GetCurrentProcess.restype = wintypes.HANDLE
-        psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
-        psapi.GetProcessMemoryInfo(kernel.GetCurrentProcess(), ctypes.byref(c), c.cb)
-        return round(c.working / 1024 / 1024)
-    import resource
-    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
 
 
 def percentiles(values):
@@ -67,7 +46,7 @@ def main():
     name = parser.parse_args().name
 
     model, store, clusters = EmbeddingModel(), VectorStore(), ClusterPredictor()
-    report = {"memory_after_load_mb": memory_mb()}
+    report = {}  # server memory is measured by eval/speed_report.py
     timings = {"embed": [], "cluster": [], "faiss_and_text": []}
 
     def timed(key, fn, *args):
@@ -147,7 +126,7 @@ def main():
     report["clustering"]["share_queries_second_cluster_0_20_or_more"] = round(float(np.mean(second)), 4)
 
     # 5. Is anything longer than the model reads?
-    tokenizer, limit = model.model.tokenizer, model.model.max_seq_length
+    tokenizer, limit = AutoTokenizer.from_pretrained(TOKENIZER), config.MODEL_MAX_TOKENS
     texts = [embed_text(c["subject"], c["text"]) for c in load_chunks()]
     lengths = [len(ids) for i in range(0, len(texts), 1000)
                for ids in tokenizer(texts[i:i + 1000], verbose=False)["input_ids"]]

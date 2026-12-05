@@ -1,7 +1,6 @@
 import os
-import torch
-# Disable PyTorch multithreading to drastically reduce RAM on Render 512MB tier
-torch.set_num_threads(1)
+
+# One thread keeps memory low on a 512 MB server. Must be set before faiss loads.
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
@@ -11,7 +10,7 @@ import time
 from functools import lru_cache
 from typing import Optional
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -19,6 +18,7 @@ from src import config, data_check
 from src.semantic_cache import SemanticCache
 from src.embedding_model import EmbeddingModel
 from src.metrics import Metrics
+from src.rate_limit import RateLimiter
 from src.vector_store import VectorStore
 from src.clustering import ClusterPredictor
 
@@ -51,6 +51,11 @@ app.add_middleware(
 cache = SemanticCache()
 
 metrics = Metrics()
+
+limiter = RateLimiter(
+    per_visitor=int(os.environ.get("RATE_LIMIT_PER_MINUTE", "30")),
+    total=int(os.environ.get("RATE_LIMIT_TOTAL_PER_MINUTE", "600")),
+)
 
 embedding_model = EmbeddingModel()
 
@@ -110,8 +115,22 @@ def reply(request, query, found, cluster_id, query_clusters, started, timings, e
     }
 
 
+def visitor_of(http: Request):
+    """Behind a host's proxy the visitor's address is in X-Forwarded-For.
+
+    A visitor can fake that header, which is why there is also a total limit.
+    """
+    forwarded = http.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    return forwarded or (http.client.host if http.client else "unknown")
+
+
 @app.post("/query")
-def query_api(request: QueryRequest):
+def query_api(request: QueryRequest, http: Request):
+
+    if not limiter.allow(visitor_of(http)):
+        raise HTTPException(
+            status_code=429, detail="Too many searches. Please wait a minute and try again.",
+            headers={"Retry-After": "60"})
 
     started = time.perf_counter()
     timings = {}

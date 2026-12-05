@@ -8,6 +8,8 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from src.rate_limit import RateLimiter
+
 DOC = {"doc_id": 7, "category": "sci.space", "categories": ["sci.space"], "subject": "Rockets",
        "text": "rocket text", "dominant_cluster": 2}
 
@@ -50,6 +52,8 @@ def client(monkeypatch):
     monkeypatch.setattr("src.clustering.ClusterPredictor", FakeClusters)
     monkeypatch.setattr("src.data_check.verify", lambda **kwargs: None)
     monkeypatch.delenv("ADMIN_TOKEN", raising=False)
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "0")
+    monkeypatch.setenv("RATE_LIMIT_TOTAL_PER_MINUTE", "0")
     sys.modules.pop("api.main", None)
     yield TestClient(importlib.import_module("api.main").app)
     sys.modules.pop("api.main", None)
@@ -71,6 +75,26 @@ def test_number_of_results_is_part_of_the_cache_match(client):
     assert more["cache_hit"] is False and len(more["results"]) == 10
     assert ask(5)["cache_hit"] is True and len(ask(5)["results"]) == 5
     assert client.post("/query", json={"query": "rockets", "top_k": 21}).status_code == 422
+
+
+def test_too_many_searches_are_refused(client, monkeypatch):
+    import api.main
+
+    monkeypatch.setattr(api.main, "limiter", RateLimiter(per_visitor=2, total=0))
+
+    def ask(address):
+        return client.post("/query", json={"query": "rockets"}, headers={"X-Forwarded-For": address}).status_code
+
+    assert [ask("1.1.1.1") for _ in range(3)] == [200, 200, 429]
+    assert ask("2.2.2.2") == 200
+
+
+def test_rate_limit_resets_and_has_a_total():
+    now = [0.0]
+    limiter = RateLimiter(per_visitor=5, total=2, clock=lambda: now[0])
+    assert [limiter.allow(v) for v in "abc"] == [True, True, False]
+    now[0] = 61
+    assert limiter.allow("c")
 
 
 def test_repeated_text_skips_the_model(client):

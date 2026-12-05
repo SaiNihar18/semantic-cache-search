@@ -11,7 +11,7 @@
 
 **Live Demo:** [https://semantic-cache-search.onrender.com/docs](https://semantic-cache-search.onrender.com/docs)
 
-A production-ready semantic search API that intelligently retrieves documents from the 20 Newsgroups dataset. Instead of relying on keyword matching, this system understands meaning through transformer embeddings, groups documents into fuzzy clusters, and maintains a smart cache that recognizes when users ask the same question in different ways.
+A semantic search API and website that intelligently retrieves documents from the 20 Newsgroups dataset. Instead of relying on keyword matching, this system understands meaning through transformer embeddings, groups documents into fuzzy clusters, and maintains a smart cache that recognizes when users ask the same question in different ways.
 
 ---
 
@@ -21,7 +21,7 @@ Traditional keyword search fails when queries use different words to express the
 
 - **Understanding context**: Converts text into 384-dimensional semantic vectors that capture meaning, not just words
 - **Smart clustering**: Groups similar documents using probabilistic models (GMM), allowing documents to belong to multiple topics
-- **Intelligent caching**: Remembers previous queries and recognizes paraphrased versions, dramatically reducing computation time
+- **Intelligent caching**: Remembers previous queries and answers repeated and some reworded queries from memory
 - **Fast retrieval**: Uses FAISS for millisecond vector similarity searches across about 20,000 documents
 
 **Example:** Both *"How do rockets work?"* and *"How does a rocket work?"* retrieve the same cached result because their similarity (about 0.93) is above the 0.85 threshold.
@@ -35,7 +35,8 @@ The system follows a multi-stage pipeline designed for both accuracy and speed:
 flowchart TD
     A[User Query] --> B[SentenceTransformer Encoder]
     B --> C[384-D Vector Embedding]
-    C --> D[GMM Cluster Predictor]
+    A -->|Same text as before| F
+    C --> D[PCA + GMM Cluster Predictor]
     D --> E{Check Semantic Cache}
 
     E -->|Similarity ≥ 0.85| F[✓ Cache HIT]
@@ -98,6 +99,7 @@ Copies of a post sent to several groups are merged, and posts under 10 words are
 ### 1. **Embedding Model** (`src/embedding_model.py`)
 - Uses `sentence-transformers/all-MiniLM-L6-v2` for lightweight, fast inference
 - Produces 384-dimensional dense vectors
+- The server runs it with ONNX Runtime (no PyTorch); the index is built with sentence-transformers, and a test checks the two agree
 - L2-normalized for accurate cosine similarity via inner product
 
 **Why this model?**  
@@ -187,71 +189,60 @@ Run `python eval/run_eval.py --name <label>` to measure search, cache, clusterin
 
 ### Prerequisites
 - Python 3.12 (the version used in Docker)
-- 4GB RAM minimum
-- pip package manager
+- Node.js 22 for the website
 
 ### Local Setup
 ```bash
-# Clone the repository
 git clone https://github.com/SaiNihar18/semantic-cache-search.git
 cd semantic-cache-search
 
-# Create virtual environment
 python -m venv .venv
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate        # macOS/Linux
 
-# Activate virtual environment
-# Windows:
-.venv\Scripts\activate
-# macOS/Linux:
-source .venv/bin/activate
-
-# Install dependencies
 pip install -r requirements.txt
-
-# To run the tests as well
-pip install -r requirements-dev.txt
-python -m pytest tests
+python -m pipeline.download_model   # about 90 MB, once, into models/
+uvicorn api.main:app --port 8000
 ```
 
-### Docker Setup (Recommended)
+The API is then at [http://localhost:8000/docs](http://localhost:8000/docs). In a second terminal, start the website:
+
 ```bash
-# Build the image
+cd frontend
+npm install
+npm run dev
+```
+
+### Settings (environment variables)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ADMIN_TOKEN` | not set | Password for clearing the cache. Without it, clearing is disabled |
+| `RATE_LIMIT_PER_MINUTE` | 30 | Searches per visitor per minute (0 = no limit) |
+| `RATE_LIMIT_TOTAL_PER_MINUTE` | 600 | Searches from everyone per minute (0 = no limit) |
+| `ALLOWED_ORIGINS` | not set | Extra website addresses allowed to call the API |
+
+### Docker
+```bash
 docker build -t semantic-cache .
-
-# Run the container
-docker run -p 8000:8000 semantic-cache
+docker run -p 8000:8000 -e ADMIN_TOKEN=choose-a-password semantic-cache
 ```
 
-The Docker image includes all pre-computed models and data, ensuring consistent deployment across environments.
+The image contains the data files and the model, and installs only what the server needs.
 
----
-
-## 🖥️ Running the API
-
-### Start the Server
+### Rebuilding the data, testing and measuring
 ```bash
-uvicorn api.main:app --host 0.0.0.0 --port 8000
-```
-
-To allow clearing the cache, set an `ADMIN_TOKEN` environment variable before starting. Without it, clearing is disabled.
-
-To rebuild the data from the raw dataset (takes several minutes on a CPU):
-
-```bash
+pip install -r requirements-dev.txt
 tar -xzf data/20_newsgroups.tar.gz -C data/raw
-python -m pipeline.build
+python -m pipeline.build          # several minutes on a CPU
+python -m pytest tests
+python eval/run_eval.py --name my-run
+python eval/speed_report.py
 ```
 
-The server refuses to start if the files in `data/app/` do not match each other. The notebooks show the original exploration; the running app uses only what `pipeline/` builds.
+The server refuses to start if the files in `data/app/` do not match each other. The notebooks show the original exploration; the running app uses only what `pipeline/` builds. GitHub Actions runs the tests, the website build and a Docker start-up check on every push.
 
-The API will be available at:
-- **Swagger UI**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **Base URL**: [http://localhost:8000](http://localhost:8000)
-
-### Health Check
-```bash
-curl http://localhost:8000/health
-```
+**Memory:** the loaded server used about 204 MB on a Windows laptop (429 MB with PyTorch).
 
 ---
 
@@ -412,18 +403,17 @@ console.log(`Result: ${data.result}`);
 ```
 Semantic_Cache/
 ├── api/main.py              # FastAPI application and routes
-├── src/                     # Cache, embedding model, vector store, GMM, settings, data checks
-├── pipeline/                # Rebuilds the data: clean, embed, cluster, database
-├── eval/                    # Test sets and measurement script
+├── src/                     # Cache, model, vector store, GMM, limits, settings, data checks
+├── pipeline/                # Rebuilds the data; downloads the model
+├── eval/                    # Test questions, measurement scripts, results and charts
 ├── tests/                   # Automated tests
 ├── notebooks/               # Original exploration (not used by the app)
 ├── frontend/                # React website
 ├── data/
-│   ├── app/                 # What the API loads: index, SQLite file, GMM, manifest
-│   ├── processed/           # Output of the notebooks
-│   └── embeddings/          # Output of the notebooks
+│   ├── 20_newsgroups.tar.gz # The original dataset
+│   └── app/                 # What the API loads: index, SQLite file, GMM, manifest
 ├── Dockerfile
-└── requirements.txt
+└── requirements*.txt        # Server, data building, and development libraries
 ```
 
 ---
@@ -432,23 +422,22 @@ Semantic_Cache/
 
 | Category | Technology | Purpose |
 |----------|-----------|---------|
-| **API Framework** | FastAPI + Uvicorn | High-performance async API server with automatic OpenAPI docs |
-| **Embeddings** | SentenceTransformers | Semantic text encoding using pre-trained transformers |
-| **Vector Search** | FAISS | Billion-scale similarity search optimized for CPU |
-| **Clustering** | Scikit-learn GMM | Probabilistic topic modeling with soft assignments |
-| **Data Processing** | NumPy + Pandas | Efficient numerical operations and data manipulation |
-| **Containerization** | Docker | Reproducible deployment with isolated dependencies |
-| **Deployment** | Render | Cloud hosting with automatic CI/CD from GitHub |
+| **API** | FastAPI + Uvicorn | Web API with automatic documentation |
+| **Embeddings** | all-MiniLM-L6-v2 (ONNX Runtime; sentence-transformers to build) | Turns text into vectors |
+| **Vector Search** | FAISS | Searches every piece, with 8-bit compression |
+| **Storage** | SQLite | Article and piece text |
+| **Clustering** | PCA + Gaussian Mixture Model | Soft topic clusters |
+| **Website** | React, TanStack Start, Tailwind CSS | Search interface |
+| **Hosting** | Render (API), Vercel (website) | Free plans |
 
 ---
 
 ## 🔭 Future Enhancements
 
-- **Approximate search** using FAISS IVF for 100K+ document scalability
-- **Hybrid retrieval** combining semantic vectors with BM25 keyword matching
-- **Cache TTL & LRU eviction** for automatic memory management
-- **Multi-language support** with multilingual embedding models
-- **Performance monitoring** via Prometheus metrics and dashboards
+- **Hybrid retrieval** combining semantic vectors with keyword search
+- **Better cache matching**, since only about 3 in 10 reworded questions are recognised
+- **Approximate search** (FAISS IVF or HNSW) if the corpus grows a lot
+- **A cache that survives restarts**
 
 ---
 

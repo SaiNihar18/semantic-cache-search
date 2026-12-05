@@ -6,6 +6,14 @@ DATA = ROOT / "data"
 RAW = DATA / "raw" / "20_newsgroups"
 
 MODEL_NAME = "all-MiniLM-L6-v2"
+MODEL_MAX_TOKENS = 256
+# The ONNX copy the API runs (python -m pipeline.download_model)
+MODEL_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+MODEL_DIR = ROOT / "models" / MODEL_NAME
+MODEL_FILES = {  # remote path -> (local name, sha256)
+    "onnx/model.onnx": ("model.onnx", "6fd5d72fe4589f189f8ebc006442dbb529bb7ce38f8082112682524616046452"),
+    "tokenizer.json": ("tokenizer.json", "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"),
+}
 # Text some models expect in front of a search query (not in front of documents)
 QUERY_PREFIXES = {"BAAI/bge-small-en-v1.5": "Represent this sentence for searching relevant passages: "}
 # FAISS storage: "flat", "fp16" (2x smaller) or "sq8" (4x smaller)

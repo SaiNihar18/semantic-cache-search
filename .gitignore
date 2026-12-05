@@ -19,6 +19,11 @@ __pycache__/
 data/raw/
 # Intermediate files made by pipeline/
 data/build/
+# Output of the original notebooks
+data/processed/
+data/embeddings/
+# Downloaded by pipeline/download_model.py
+models/
 
 # Temporary & Log files
 *.log
