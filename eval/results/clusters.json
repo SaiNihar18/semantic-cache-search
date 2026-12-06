@@ -1,0 +1,488 @@
+{
+ "pca10-diag-k5": {
+  "bic": -267865,
+  "nmi": 0.446,
+  "mean_top_probability": 0.9393,
+  "share_second_0_20": 0.1118,
+  "smallest": 1847,
+  "largest": 6525,
+  "converged": true
+ },
+ "pca10-diag-k10": {
+  "bic": -293579,
+  "nmi": 0.5143,
+  "mean_top_probability": 0.9019,
+  "share_second_0_20": 0.1704,
+  "smallest": 1088,
+  "largest": 2721,
+  "converged": true
+ },
+ "pca10-diag-k15": {
+  "bic": -306689,
+  "nmi": 0.5238,
+  "mean_top_probability": 0.8876,
+  "share_second_0_20": 0.1965,
+  "smallest": 692,
+  "largest": 2506,
+  "converged": true
+ },
+ "pca10-diag-k20": {
+  "bic": -312383,
+  "nmi": 0.5178,
+  "mean_top_probability": 0.8703,
+  "share_second_0_20": 0.2186,
+  "smallest": 377,
+  "largest": 1775,
+  "converged": true
+ },
+ "pca10-diag-k25": {
+  "bic": -315171,
+  "nmi": 0.5186,
+  "mean_top_probability": 0.8551,
+  "share_second_0_20": 0.2375,
+  "smallest": 300,
+  "largest": 1192,
+  "converged": true
+ },
+ "pca10-diag-k30": {
+  "bic": -317414,
+  "nmi": 0.5129,
+  "mean_top_probability": 0.8439,
+  "share_second_0_20": 0.2486,
+  "smallest": 324,
+  "largest": 1160,
+  "converged": true
+ },
+ "pca10-diag-k40": {
+  "bic": -320125,
+  "nmi": 0.5099,
+  "mean_top_probability": 0.8189,
+  "share_second_0_20": 0.2834,
+  "smallest": 210,
+  "largest": 766,
+  "converged": true
+ },
+ "pca10-diag-k50": {
+  "bic": -321293,
+  "nmi": 0.502,
+  "mean_top_probability": 0.8049,
+  "share_second_0_20": 0.3053,
+  "smallest": 161,
+  "largest": 771,
+  "converged": true
+ },
+ "pca10-diag-k60": {
+  "bic": -322467,
+  "nmi": 0.4938,
+  "mean_top_probability": 0.7938,
+  "share_second_0_20": 0.3102,
+  "smallest": 125,
+  "largest": 546,
+  "converged": true
+ },
+ "pca10-full-k5": {
+  "bic": -315444,
+  "nmi": 0.4809,
+  "mean_top_probability": 0.9572,
+  "share_second_0_20": 0.0797,
+  "smallest": 1924,
+  "largest": 5758,
+  "converged": true
+ },
+ "pca10-full-k10": {
+  "bic": -327232,
+  "nmi": 0.5399,
+  "mean_top_probability": 0.9063,
+  "share_second_0_20": 0.1611,
+  "smallest": 1506,
+  "largest": 2488,
+  "converged": true
+ },
+ "pca10-full-k15": {
+  "bic": -331287,
+  "nmi": 0.5417,
+  "mean_top_probability": 0.878,
+  "share_second_0_20": 0.2098,
+  "smallest": 778,
+  "largest": 2010,
+  "converged": true
+ },
+ "pca10-full-k20": {
+  "bic": -332123,
+  "nmi": 0.5327,
+  "mean_top_probability": 0.8549,
+  "share_second_0_20": 0.2402,
+  "smallest": 433,
+  "largest": 1644,
+  "converged": true
+ },
+ "pca10-full-k25": {
+  "bic": -331725,
+  "nmi": 0.5336,
+  "mean_top_probability": 0.8395,
+  "share_second_0_20": 0.2578,
+  "smallest": 450,
+  "largest": 1162,
+  "converged": true
+ },
+ "pca10-full-k30": {
+  "bic": -330718,
+  "nmi": 0.5203,
+  "mean_top_probability": 0.8245,
+  "share_second_0_20": 0.2777,
+  "smallest": 382,
+  "largest": 1051,
+  "converged": true
+ },
+ "pca10-full-k40": {
+  "bic": -327789,
+  "nmi": 0.5171,
+  "mean_top_probability": 0.8123,
+  "share_second_0_20": 0.2868,
+  "smallest": 255,
+  "largest": 784,
+  "converged": true
+ },
+ "pca10-full-k50": {
+  "bic": -323605,
+  "nmi": 0.5077,
+  "mean_top_probability": 0.8028,
+  "share_second_0_20": 0.2961,
+  "smallest": 227,
+  "largest": 663,
+  "converged": true
+ },
+ "pca10-full-k60": {
+  "bic": -319961,
+  "nmi": 0.4975,
+  "mean_top_probability": 0.7986,
+  "share_second_0_20": 0.2939,
+  "smallest": 163,
+  "largest": 536,
+  "converged": true
+ },
+ "pca20-diag-k5": {
+  "bic": -615959,
+  "nmi": 0.4156,
+  "mean_top_probability": 0.9736,
+  "share_second_0_20": 0.0491,
+  "smallest": 703,
+  "largest": 11837,
+  "converged": true
+ },
+ "pca20-diag-k10": {
+  "bic": -662038,
+  "nmi": 0.5579,
+  "mean_top_probability": 0.9326,
+  "share_second_0_20": 0.1219,
+  "smallest": 799,
+  "largest": 4324,
+  "converged": true
+ },
+ "pca20-diag-k15": {
+  "bic": -687489,
+  "nmi": 0.5814,
+  "mean_top_probability": 0.9282,
+  "share_second_0_20": 0.1273,
+  "smallest": 770,
+  "largest": 3317,
+  "converged": true
+ },
+ "pca20-diag-k20": {
+  "bic": -699751,
+  "nmi": 0.5635,
+  "mean_top_probability": 0.9098,
+  "share_second_0_20": 0.153,
+  "smallest": 491,
+  "largest": 1590,
+  "converged": true
+ },
+ "pca20-diag-k25": {
+  "bic": -709376,
+  "nmi": 0.5709,
+  "mean_top_probability": 0.9052,
+  "share_second_0_20": 0.1609,
+  "smallest": 364,
+  "largest": 1246,
+  "converged": true
+ },
+ "pca20-diag-k30": {
+  "bic": -717439,
+  "nmi": 0.5588,
+  "mean_top_probability": 0.8986,
+  "share_second_0_20": 0.169,
+  "smallest": 287,
+  "largest": 1191,
+  "converged": true
+ },
+ "pca20-diag-k40": {
+  "bic": -726148,
+  "nmi": 0.5557,
+  "mean_top_probability": 0.8927,
+  "share_second_0_20": 0.1821,
+  "smallest": 252,
+  "largest": 913,
+  "converged": true
+ },
+ "pca20-diag-k50": {
+  "bic": -730422,
+  "nmi": 0.554,
+  "mean_top_probability": 0.8859,
+  "share_second_0_20": 0.1872,
+  "smallest": 128,
+  "largest": 843,
+  "converged": true
+ },
+ "pca20-diag-k60": {
+  "bic": -734287,
+  "nmi": 0.5445,
+  "mean_top_probability": 0.8798,
+  "share_second_0_20": 0.1965,
+  "smallest": 63,
+  "largest": 686,
+  "converged": true
+ },
+ "pca20-full-k5": {
+  "bic": -727255,
+  "nmi": 0.4729,
+  "mean_top_probability": 0.965,
+  "share_second_0_20": 0.0653,
+  "smallest": 1933,
+  "largest": 5977,
+  "converged": true
+ },
+ "pca20-full-k10": {
+  "bic": -759519,
+  "nmi": 0.5913,
+  "mean_top_probability": 0.955,
+  "share_second_0_20": 0.0806,
+  "smallest": 956,
+  "largest": 3164,
+  "converged": true
+ },
+ "pca20-full-k15": {
+  "bic": -766986,
+  "nmi": 0.6006,
+  "mean_top_probability": 0.9346,
+  "share_second_0_20": 0.1154,
+  "smallest": 847,
+  "largest": 1819,
+  "converged": true
+ },
+ "pca20-full-k20": {
+  "bic": -768344,
+  "nmi": 0.594,
+  "mean_top_probability": 0.93,
+  "share_second_0_20": 0.1179,
+  "smallest": 592,
+  "largest": 1544,
+  "converged": true
+ },
+ "pca20-full-k25": {
+  "bic": -766787,
+  "nmi": 0.5901,
+  "mean_top_probability": 0.9257,
+  "share_second_0_20": 0.1219,
+  "smallest": 414,
+  "largest": 1168,
+  "converged": true
+ },
+ "pca20-full-k30": {
+  "bic": -762808,
+  "nmi": 0.5763,
+  "mean_top_probability": 0.9226,
+  "share_second_0_20": 0.1278,
+  "smallest": 302,
+  "largest": 1030,
+  "converged": true
+ },
+ "pca20-full-k40": {
+  "bic": -751390,
+  "nmi": 0.5665,
+  "mean_top_probability": 0.924,
+  "share_second_0_20": 0.1194,
+  "smallest": 290,
+  "largest": 829,
+  "converged": true
+ },
+ "pca20-full-k50": {
+  "bic": -738336,
+  "nmi": 0.5612,
+  "mean_top_probability": 0.9266,
+  "share_second_0_20": 0.1129,
+  "smallest": 185,
+  "largest": 751,
+  "converged": true
+ },
+ "pca20-full-k60": {
+  "bic": -724416,
+  "nmi": 0.5564,
+  "mean_top_probability": 0.9303,
+  "share_second_0_20": 0.1047,
+  "smallest": 115,
+  "largest": 488,
+  "converged": true
+ },
+ "pca50-diag-k5": {
+  "bic": -1949759,
+  "nmi": 0.4505,
+  "mean_top_probability": 0.9512,
+  "share_second_0_20": 0.0905,
+  "smallest": 1837,
+  "largest": 6566,
+  "converged": true
+ },
+ "pca50-diag-k10": {
+  "bic": -1999435,
+  "nmi": 0.558,
+  "mean_top_probability": 0.9446,
+  "share_second_0_20": 0.1022,
+  "smallest": 722,
+  "largest": 5040,
+  "converged": true
+ },
+ "pca50-diag-k15": {
+  "bic": -2035786,
+  "nmi": 0.5843,
+  "mean_top_probability": 0.9451,
+  "share_second_0_20": 0.0977,
+  "smallest": 682,
+  "largest": 4191,
+  "converged": true
+ },
+ "pca50-diag-k20": {
+  "bic": -2059992,
+  "nmi": 0.5995,
+  "mean_top_probability": 0.9407,
+  "share_second_0_20": 0.1039,
+  "smallest": 258,
+  "largest": 2485,
+  "converged": true
+ },
+ "pca50-diag-k25": {
+  "bic": -2082989,
+  "nmi": 0.5841,
+  "mean_top_probability": 0.9366,
+  "share_second_0_20": 0.109,
+  "smallest": 258,
+  "largest": 1652,
+  "converged": true
+ },
+ "pca50-diag-k30": {
+  "bic": -2096319,
+  "nmi": 0.5707,
+  "mean_top_probability": 0.9374,
+  "share_second_0_20": 0.106,
+  "smallest": 257,
+  "largest": 1139,
+  "converged": true
+ },
+ "pca50-diag-k40": {
+  "bic": -2117012,
+  "nmi": 0.5602,
+  "mean_top_probability": 0.9385,
+  "share_second_0_20": 0.1043,
+  "smallest": 200,
+  "largest": 997,
+  "converged": true
+ },
+ "pca50-diag-k50": {
+  "bic": -2131996,
+  "nmi": 0.5528,
+  "mean_top_probability": 0.9385,
+  "share_second_0_20": 0.1019,
+  "smallest": 182,
+  "largest": 985,
+  "converged": true
+ },
+ "pca50-diag-k60": {
+  "bic": -2142452,
+  "nmi": 0.5581,
+  "mean_top_probability": 0.9394,
+  "share_second_0_20": 0.1009,
+  "smallest": 37,
+  "largest": 853,
+  "converged": true
+ },
+ "pca50-full-k5": {
+  "bic": -2186370,
+  "nmi": 0.5053,
+  "mean_top_probability": 0.9891,
+  "share_second_0_20": 0.021,
+  "smallest": 1914,
+  "largest": 5869,
+  "converged": true
+ },
+ "pca50-full-k10": {
+  "bic": -2221859,
+  "nmi": 0.6162,
+  "mean_top_probability": 0.9874,
+  "share_second_0_20": 0.0216,
+  "smallest": 942,
+  "largest": 3285,
+  "converged": true
+ },
+ "pca50-full-k15": {
+  "bic": -2220438,
+  "nmi": 0.6181,
+  "mean_top_probability": 0.9869,
+  "share_second_0_20": 0.0194,
+  "smallest": 853,
+  "largest": 1952,
+  "converged": true
+ },
+ "pca50-full-k20": {
+  "bic": -2196509,
+  "nmi": 0.6261,
+  "mean_top_probability": 0.9899,
+  "share_second_0_20": 0.0132,
+  "smallest": 645,
+  "largest": 1636,
+  "converged": true
+ },
+ "pca50-full-k25": {
+  "bic": -2164486,
+  "nmi": 0.6155,
+  "mean_top_probability": 0.9923,
+  "share_second_0_20": 0.0089,
+  "smallest": 326,
+  "largest": 1198,
+  "converged": true
+ },
+ "pca50-full-k30": {
+  "bic": -2124870,
+  "nmi": 0.6072,
+  "mean_top_probability": 0.9944,
+  "share_second_0_20": 0.0054,
+  "smallest": 294,
+  "largest": 943,
+  "converged": true
+ },
+ "pca50-full-k40": {
+  "bic": -2041927,
+  "nmi": 0.5859,
+  "mean_top_probability": 0.9966,
+  "share_second_0_20": 0.0023,
+  "smallest": 227,
+  "largest": 776,
+  "converged": true
+ },
+ "pca50-full-k50": {
+  "bic": -1949526,
+  "nmi": 0.5782,
+  "mean_top_probability": 0.998,
+  "share_second_0_20": 0.0012,
+  "smallest": 217,
+  "largest": 770,
+  "converged": true
+ },
+ "pca50-full-k60": {
+  "bic": -1852558,
+  "nmi": 0.5783,
+  "mean_top_probability": 0.9985,
+  "share_second_0_20": 0.0006,
+  "smallest": 67,
+  "largest": 568,
+  "converged": true
+ }
+}

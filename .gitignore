@@ -17,6 +17,13 @@ __pycache__/
 
 # Raw Dataset (Ignore raw 20_newsgroups folder, but KEEP processed & embedding data for deployment)
 data/raw/
+# Intermediate files made by pipeline/
+data/build/
+# Output of the original notebooks
+data/processed/
+data/embeddings/
+# Downloaded by pipeline/download_model.py
+models/
 
 # Temporary & Log files
 *.log
@@ -41,5 +48,3 @@ Thumbs.db
 *.swp
 *.swo
 
-# Docker
-.dockerignore

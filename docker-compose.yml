@@ -1,11 +1,12 @@
-version: '3.8'
-
 services:
   semantic-cache:
     build: .
     container_name: semantic-cache-api
     ports:
       - "8000:8000"
+    environment:
+      # Set ADMIN_TOKEN in your shell or a .env file to allow clearing the cache
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-}
     volumes:
       # Mount data directories to avoid recreating/reloading everything
       - ./data:/app/data

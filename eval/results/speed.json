@@ -1,0 +1,15 @@
+{
+  "miss (new question)": {
+    "count": 100,
+    "typical_ms": 8.5
+  },
+  "same text again": {
+    "count": 100,
+    "typical_ms": 0.01
+  },
+  "reworded, found by meaning": {
+    "count": 99,
+    "typical_ms": 5.47
+  },
+  "server_memory_mb": 204
+}

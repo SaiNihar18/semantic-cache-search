@@ -1,0 +1,24 @@
+# Python environments and caches
+.venv/
+venv/
+**/__pycache__/
+**/*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Not needed by the running API
+.git/
+.gitignore
+frontend/
+notebooks/
+eval/
+tests/
+*.md
+err.txt
+data/raw/
+models/
+data/20_newsgroups.tar.gz
+# Only data/app/ is used by the running API
+data/build/
+data/processed/
+data/embeddings/

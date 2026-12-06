@@ -1,6 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { AlertCircle, ArrowRight, RefreshCw, Search, ServerCrash } from "lucide-react";
-import { deriveTitle, type ResultItem, type SearchResult } from "@/lib/api";
+import {
+  deriveTitle,
+  queryTerms,
+  snippetAround,
+  type ClusterShare,
+  type ResultItem,
+  type SearchResult,
+} from "@/lib/api";
 import { GROUP_META, groupOf } from "@/lib/categories";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -14,7 +21,13 @@ export function CategoryBadge({ category }: { category: string }) {
   );
 }
 
-export function SummaryBar({ data }: { data: SearchResult }) {
+export function SummaryBar({
+  data,
+  onReject,
+}: {
+  data: SearchResult;
+  onReject: (matchedQuery: string) => void;
+}) {
   const hit = data.cache_hit;
   return (
     <div
@@ -41,16 +54,73 @@ export function SummaryBar({ data }: { data: SearchResult }) {
           <span>New query: searched all documents and stored the result</span>
         )}
       </div>
+      {hit && !data.exact_match && data.matched_query && (
+        <button
+          type="button"
+          onClick={() => onReject(data.matched_query!)}
+          className="rounded-md border border-border px-2 py-1 text-xs transition-colors hover:border-warning/60 hover:text-warning"
+        >
+          Not what I asked?
+        </button>
+      )}
       <div className="flex items-center gap-4 font-mono text-xs text-muted-foreground">
-        <span>{data.elapsedMs} ms</span>
-        <span>Cluster {data.dominant_cluster}</span>
+        <span title="Time inside the server">server {data.timings_ms.total} ms</span>
+        <span title="Including the network">total {data.elapsedMs} ms</span>
         <span>{data.results.length} results</span>
       </div>
     </div>
   );
 }
 
-export function ResultCard({ item, rank }: { item: ResultItem; rank: number }) {
+/** Marks the query's words inside a passage. */
+function Highlighted({ text, terms }: { text: string; terms: string[] }) {
+  if (!terms.length) return <>{text}</>;
+  const pattern = new RegExp(`\\b(${terms.join("|")})`, "gi");
+  return (
+    <>
+      {text.split(pattern).map((part, i) =>
+        i % 2 ? (
+          <mark key={i} className="rounded-sm bg-brand/20 text-foreground">
+            {part}
+          </mark>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
+/** How the query divides between clusters. */
+export function QueryClusters({ clusters }: { clusters: ClusterShare[] }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <span>Your query looks like:</span>
+      {clusters
+        .filter((c, i) => i === 0 || c.probability >= 0.05)
+        .map((c) => (
+          <span
+            key={c.cluster}
+            className="rounded-md border border-border bg-secondary/60 px-2 py-0.5"
+          >
+            {c.label}{" "}
+            <span className="font-mono text-brand">{Math.round(c.probability * 100)}%</span>
+          </span>
+        ))}
+    </div>
+  );
+}
+
+export function ResultCard({
+  item,
+  rank,
+  query,
+}: {
+  item: ResultItem;
+  rank: number;
+  query: string;
+}) {
+  const terms = queryTerms(query);
   const pct = Math.max(0, Math.min(100, item.similarity_score * 100));
   return (
     <Link
@@ -72,12 +142,14 @@ export function ResultCard({ item, rank }: { item: ResultItem; rank: number }) {
       </div>
       <h3 className="mt-3 text-base font-semibold leading-snug tracking-tight">
         <span className="mr-2 text-muted-foreground">{rank}.</span>
-        {deriveTitle(item.text)}
+        {item.subject || deriveTitle(item.text)}
       </h3>
-      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
+      <p className="mt-2 line-clamp-4 break-words text-sm leading-relaxed text-muted-foreground">
+        <Highlighted text={snippetAround(item.text, terms)} terms={terms} />
+      </p>
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
         <span className="font-mono text-muted-foreground">
-          Doc {item.doc_id} · Cluster {item.dominant_cluster}
+          Doc {item.doc_id} · {item.cluster_label}
         </span>
         <span className="inline-flex items-center gap-1 font-medium text-brand">
           Read article

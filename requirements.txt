@@ -1,12 +1,9 @@
-fastapi
-uvicorn
-pydantic
---extra-index-url https://download.pytorch.org/whl/cpu
-torch
-sentence-transformers
-faiss-cpu
-scikit-learn
-pandas
-numpy
-matplotlib
-
+# What the running API needs
+fastapi==0.135.1
+starlette==0.52.1
+uvicorn==0.41.0
+pydantic==2.12.5
+numpy==2.4.2
+faiss-cpu==1.13.2
+onnxruntime==1.32.0
+tokenizers==0.22.2

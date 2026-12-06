@@ -10,8 +10,8 @@
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 12px;
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Source Code Pro', monospace;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Source Code Pro", monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -144,7 +144,11 @@
   input[type="range"].slider-brand::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--brand) var(--slider-pct, 50%), var(--border) var(--slider-pct, 50%));
+    background: linear-gradient(
+      90deg,
+      var(--brand) var(--slider-pct, 50%),
+      var(--border) var(--slider-pct, 50%)
+    );
   }
   input[type="range"].slider-brand::-moz-range-track {
     height: 4px;
